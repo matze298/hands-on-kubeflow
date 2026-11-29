@@ -136,6 +136,69 @@ Skip this section for a CPU-only profile. GPU-enabled Minikube installs the NVID
 )
 ```
 
+## Common Problems
+
+### The profile already exists
+
+Inspect it before starting or removing anything:
+
+```bash
+minikube profile list
+minikube -p kubeflow-by-doing status
+kubectl config get-contexts
+```
+
+If it is the tutorial profile, resume it with minikube -p kubeflow-by-doing start. Do not delete a profile that contains work you need.
+
+### kubectl points to the wrong cluster
+
+Check contexts and set the tutorial context explicitly:
+
+```bash
+kubectl config get-contexts
+kubectl config use-context kubeflow-by-doing
+kubectl --context=kubeflow-by-doing get nodes
+```
+
+Use --context=kubeflow-by-doing on commands that change resources, especially cleanup commands.
+
+### The node stays NotReady
+
+Inspect node conditions, system pods, and events:
+
+```bash
+kubectl --context=kubeflow-by-doing describe node kubeflow-by-doing
+kubectl --context=kubeflow-by-doing -n kube-system get pods -o wide
+kubectl --context=kubeflow-by-doing -n kube-system get events --sort-by=.lastTimestamp
+docker stats --no-stream kubeflow-by-doing
+```
+
+Wait for CoreDNS and the storage provisioner before creating workloads. Compare actual Docker container limits and host memory with Kubernetes node capacity. Minikube --cpus and --memory do not always become equivalent Docker CPU and memory limits.
+
+### DNS or PVC checks fail
+
+Check CoreDNS, the default StorageClass, and PVC events:
+
+```bash
+kubectl --context=kubeflow-by-doing -n kube-system rollout status deployment/coredns --timeout=180s
+kubectl --context=kubeflow-by-doing get storageclass
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing describe pvc storage-check
+```
+
+Do not continue to stateful chapters until the claim binds and a replacement pod reads the test data.
+
+### The device plugin is ready but the GPU count is empty
+
+Inspect the daemonset and its logs, then check allocatable capacity:
+
+```bash
+kubectl --context=kubeflow-by-doing -n kube-system get pods -o wide
+kubectl --context=kubeflow-by-doing -n kube-system logs daemonset/nvidia-device-plugin-daemonset --tail=120
+kubectl --context=kubeflow-by-doing get node kubeflow-by-doing -o jsonpath='{.status.allocatable.nvidia\\.com/gpu}{"\\n"}'
+```
+
+If host CDI works but the plugin cannot register a device, check the Minikube GPU option and host Docker CDI setup. Do not install a second device plugin or configure a default NVIDIA runtime as a speculative fix.
+
 ## Stop, resume, or remove the cluster
 
 Use `minikube stop -p kubeflow-by-doing` between sessions. To resume, repeat the start command for your profile mode and verify the context. Keep the profile for the rest of the tutorial. **Deleting it removes its workloads, local images, and PVC data.** When finished with the environment, delete only the named profile with `minikube delete -p kubeflow-by-doing`.

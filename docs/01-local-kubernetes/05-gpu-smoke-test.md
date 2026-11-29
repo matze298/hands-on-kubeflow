@@ -125,6 +125,35 @@ kubectl --context=kubeflow-by-doing -n kube-system logs daemonset/nvidia-device-
 
 After resolving a failure, delete the named diagnostic pod and rerun its block to start a fresh calculation.
 
+## Common Problems
+
+### Docker can see the GPU but Kubernetes cannot
+
+Confirm the device plugin is running and inspect the node:
+
+```bash
+kubectl --context=kubeflow-by-doing -n kube-system get daemonset
+kubectl --context=kubeflow-by-doing -n kube-system logs daemonset/nvidia-device-plugin-daemonset --tail=120
+kubectl --context=kubeflow-by-doing describe node kubeflow-by-doing
+```
+
+If the node has no nvidia.com/gpu allocatable resource, inspect the plugin and Minikube startup configuration before retrying a pod.
+
+### A GPU pod stays Pending
+
+Describe the pod and inspect events:
+
+```bash
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing describe pod gpu-smoke-test
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get events --sort-by=.lastTimestamp
+```
+
+An Insufficient nvidia.com/gpu event means no device is available or another pod already holds the single GPU. The first image pull can take several minutes.
+
+### PyTorch reports that CUDA is unavailable
+
+The diagnostic pod fails closed when torch.cuda.is_available() is false. Check the image, GPU resource limit, node allocatable count, and pod events. A successful host nvidia-smi command does not prove the Kubernetes calculation passed.
+
 ## Acceptance Criteria
 
 The GPU path is ready when the host CDI command succeeds, Kubernetes reports an allocatable GPU, and the PyTorch pod completes its calculation.

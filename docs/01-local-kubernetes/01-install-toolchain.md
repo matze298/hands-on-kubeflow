@@ -140,6 +140,45 @@ helm version
 kustomize version
 ```
 
+## Common Problems
+
+### Docker does not start
+
+Check systemd and the Docker service before troubleshooting Minikube:
+
+```bash
+ps -p 1 -o comm=
+systemctl status docker --no-pager
+journalctl -u docker -n 80 --no-pager
+```
+
+If the account was just added to the docker group, start a new login session, then verify the daemon with docker context show and docker run --rm hello-world. Membership in the Docker group grants root-equivalent privileges.
+
+### GPU is visible in Linux but the CDI check fails
+
+Check the NVIDIA Container Toolkit service and CDI listing:
+
+```bash
+systemctl status nvidia-cdi-refresh.path --no-pager
+journalctl -u nvidia-cdi-refresh.service -b --no-pager
+nvidia-ctk cdi list
+```
+
+The device list should include nvidia.com/gpu=all. On WSL, confirm nvidia-smi works inside the distribution and review the [NVIDIA WSL guide](https://docs.nvidia.com/cuda/wsl-user-guide/index.html).
+
+### Python tools are missing
+
+If uv run mkdocs, uv run ty, or uv run prek is unavailable, sync the project environment:
+
+```bash
+./setup.py
+uv run mkdocs --version
+uv run ty --version
+uv run prek --version
+```
+
+The bootstrap uses the checked-in uv.lock and project dependency groups.
+
 ## What You Learned
 
 You installed and verified the local tools needed to build a Kubernetes-native ML workflow. The Docker daemon on the host builds the Minikube node. The node has a separate Docker daemon and image store, which the later image-build chapter uses.

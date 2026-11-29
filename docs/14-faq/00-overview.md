@@ -21,6 +21,19 @@ kubectl --context=kubeflow-by-doing get nodes,pods
 
 For a missing profile, follow [Create a Local Kubernetes Cluster](../01-local-kubernetes/02-create-local-cluster.md) and choose CPU or GPU at creation. The [Local Platform Inventory](../reference/local-platform-inventory.md) lists the services each chapter needs.
 
+## How should I choose a reset?
+
+| Symptom | Start with |
+|---|---|
+| Port-forward stopped | Start the port-forward again |
+| One deployment is unhealthy | Inspect its pod, events, and previous logs |
+| Application namespace has stale resources | Reapply that chapter's manifests or reset only that namespace |
+| KFP install failed | Follow the pinned KFP cleanup and reinstall steps |
+| Kubernetes system pods are unhealthy | Inspect Minikube and Docker resources before considering profile recreation |
+| GPU disappeared | Check host CDI, the device plugin, and allocatable GPU count |
+
+Do not delete application storage to recover the KFP UI. Removing MinIO deletes tutorial artifacts. Recreating the profile removes its workloads, PVC data, and node-local images.
+
 ## Why is my pod pending?
 
 ```bash
