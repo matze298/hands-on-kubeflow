@@ -2,6 +2,10 @@
 
 Install standalone KFP 2.16.1 in the `kubeflow` namespace of the Chapter 1 Minikube profile. CPU and GPU profiles use the same manifests. Keep this single-user installation local and access it through a loopback port-forward.
 
+## Why This Matters
+
+Kubernetes schedules the containers, while KFP stores pipeline definitions and run state and coordinates each step. This chapter installs the local orchestration service that later pipeline chapters use.
+
 ## Check the Cluster
 
 ```bash
@@ -70,6 +74,16 @@ Keep KFP installed to continue the course. If you are retiring this dedicated KF
 export KFP_VERSION=2.16.1
 kubectl --context=kubeflow-by-doing delete -k "github.com/kubeflow/pipelines/manifests/kustomize/env/platform-agnostic?ref=${KFP_VERSION}" --ignore-not-found
 ```
+
+## Acceptance Criteria
+
+KFP is ready when the API deployment is available, MySQL and SeaweedFS claims are bound, the UI opens through port-forwarding, and the API health check succeeds.
+
+## What You Learned
+
+You installed standalone Kubeflow Pipelines in the `kubeflow` namespace and checked its API, storage claims, and UI.
+
+Kubernetes runs workloads. Kubeflow Pipelines defines, tracks, and orchestrates ML workflows on top of Kubernetes. KFP's SeaweedFS stores KFP-managed data, while the tutorial's separate MinIO service stores application artifacts.
 
 ## Next Step
 

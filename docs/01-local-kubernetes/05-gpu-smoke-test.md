@@ -2,6 +2,14 @@
 
 Run these checks on a GPU-enabled profile. CPU-only readers can continue to [Kubeflow Pipelines](../02-kubeflow-pipelines/00-overview.md).
 
+## What You Will Build
+
+You will verify GPU access at the host, container, and Kubernetes layers, then run a small PyTorch CUDA calculation.
+
+## Why This Matters
+
+A visible GPU on the host does not by itself prove that a Kubernetes workload can request and use it. These checks follow the device through each layer and exercise an actual tensor operation.
+
 ## Verify the host and node
 
 Run the first two commands in a normal host shell. Then check the plugin and node allocatable count from [Create a Local Kubernetes Cluster](02-create-local-cluster.md#verify-gpu-scheduling-capacity). Proceed when the container prints your GPU and Kubernetes reports a positive count.
@@ -116,5 +124,15 @@ kubectl --context=kubeflow-by-doing -n kube-system logs daemonset/nvidia-device-
 ```
 
 After resolving a failure, delete the named diagnostic pod and rerun its block to start a fresh calculation.
+
+## Acceptance Criteria
+
+The GPU path is ready when the host CDI command succeeds, Kubernetes reports an allocatable GPU, and the PyTorch pod completes its calculation.
+
+## What You Learned
+
+You checked GPU visibility from the host Docker daemon through CDI, confirmed Kubernetes GPU allocation, and ran a CUDA tensor calculation in a pod.
+
+This verifies the GPU path used by later GPU-enabled Kubeflow training components.
 
 Continue with [Kubeflow Pipelines](../02-kubeflow-pipelines/00-overview.md).

@@ -18,6 +18,14 @@ df -h .
 free -h
 ```
 
+## What You Will Install
+
+The required tools are Docker Engine, Minikube, kubectl, uv, Helm, and Kustomize. NVIDIA Container Toolkit is optional and is only needed for GPU workloads. The Python tools (Ruff, ty, pytest, MkDocs Material, and prek) are installed into the repository environment by `./setup.py`.
+
+## Why This Matters
+
+Kubeflow workloads are containers running on Kubernetes. The development loop builds an image, makes it available to the cluster, runs a workload, and inspects its logs, events, and artifacts. Reliable host tooling makes each step repeatable.
+
 ## Install Docker Engine
 
 On Ubuntu, add Docker's official apt repository and install Docker Engine. On another distribution, follow Docker's official instructions for that distribution. If Docker Engine is already installed, continue to the service and container checks.
@@ -131,5 +139,32 @@ Later chapters use Helm 3 for charts and Kustomize for manifests. Install the CL
 helm version
 kustomize version
 ```
+
+## What You Learned
+
+You installed and verified the local tools needed to build a Kubernetes-native ML workflow. The Docker daemon on the host builds the Minikube node. The node has a separate Docker daemon and image store, which the later image-build chapter uses.
+
+## Acceptance Criteria
+
+You are ready to continue when:
+
+- Docker Engine is active and `docker run --rm hello-world` succeeds
+- `minikube version` and `kubectl version --client` report the expected versions
+- `uv` is available and the repository bootstrap completed
+- Helm and Kustomize are available
+- for GPU mode, `nvidia-smi`, the CDI listing, and the CUDA container check succeed
+
+CPU-only readers can continue without NVIDIA Container Toolkit.
+
+## References
+
+- [Docker Engine installation](https://docs.docker.com/engine/install/)
+- [Minikube documentation](https://minikube.sigs.k8s.io/docs/)
+- [Kubernetes kubectl installation](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
+- [uv documentation](https://docs.astral.sh/uv/)
+- [Helm installation](https://helm.sh/docs/intro/install/)
+- [Kustomize installation](https://kubectl.docs.kubernetes.io/installation/kustomize/)
+
+## Next Step
 
 Continue with [Create a Local Kubernetes Cluster](02-create-local-cluster.md).

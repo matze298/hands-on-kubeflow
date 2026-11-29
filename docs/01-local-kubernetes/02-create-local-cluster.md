@@ -2,6 +2,14 @@
 
 Use one Minikube profile named `kubeflow-by-doing` throughout the course. The profile runs a single Kubernetes node inside a host Docker container. Its kubeconfig context has the same name. The tutorial workload namespace is also `kubeflow-by-doing`. Chapter 2 installs the pipeline backend in a separate `kubeflow` namespace.
 
+## What You Will Build
+
+You will create one local Kubernetes cluster and a namespace for tutorial workloads. The same profile supports CPU workloads and, when available, optional GPU jobs.
+
+## Why This Matters
+
+A local cluster provides a safe place to learn Kubernetes workload behavior before moving the same concepts to a managed cloud cluster. Minikube keeps the cluster lifecycle explicit while the Docker driver makes the node image store available for local builds.
+
 ## Start the profile
 
 Check existing profiles, contexts, and host resources before creating a cluster. Choose **one** start command. If you plan to use Chapter 6, complete the host CDI check in [Install the Local Toolchain](01-install-toolchain.md) first.
@@ -131,5 +139,20 @@ Skip this section for a CPU-only profile. GPU-enabled Minikube installs the NVID
 ## Stop, resume, or remove the cluster
 
 Use `minikube stop -p kubeflow-by-doing` between sessions. To resume, repeat the start command for your profile mode and verify the context. Keep the profile for the rest of the tutorial. **Deleting it removes its workloads, local images, and PVC data.** When finished with the environment, delete only the named profile with `minikube delete -p kubeflow-by-doing`.
+
+## Acceptance Criteria
+
+You are ready for the next chapter when:
+
+- the `kubeflow-by-doing` node is Ready and its context is selected
+- the tutorial namespace exists
+- DNS resolves from a pod and a replacement pod can read the same PVC data
+- in GPU mode, the node reports an allocatable NVIDIA device
+
+## What You Learned
+
+You started the `kubeflow-by-doing` Minikube profile, selected its Kubernetes context, and created the workload namespace. You verified DNS and persistent storage. GPU users also confirmed that the automatically installed device plugin advertises an allocatable device.
+
+Treat this named profile as disposable local infrastructure. Deleting it removes its workloads, node-local images, and PVC data.
 
 Continue with [First Kubernetes Job](03-first-kubernetes-job.md).
