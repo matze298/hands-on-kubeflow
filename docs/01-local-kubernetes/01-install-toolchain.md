@@ -65,13 +65,35 @@ recent NVIDIA driver
 Docker or Docker Desktop with WSL2 integration
 ```
 
-For WSL2, first verify that the GPU is visible from inside the Linux environment:
+On Windows, update WSL from PowerShell and check both the installed WSL package and the distribution mode:
+
+```powershell
+wsl --update
+wsl --version
+wsl --list --verbose
+```
+
+WSL 3.x is the package release series, not a requirement to convert the distribution to a new mode. Use a distribution running in WSL 2 mode. If prompted to restart WSL, save your work before running `wsl --shutdown`.
+
+For the GPU-capable path, use the Docker Engine installed in the Linux distribution below, and verify that systemd is running (`ps -p 1 -o comm=` should print `systemd`). If it is not, follow Microsoft's [systemd setup instructions](https://learn.microsoft.com/en-us/windows/wsl/systemd).
+
+Install or update the NVIDIA driver on Windows, not a Linux NVIDIA display driver inside WSL. Verify that the GPU is visible from inside the Linux environment:
 
 ```bash
 nvidia-smi
 ```
 
-If that does not work, fix the WSL2/NVIDIA setup before continuing.
+If that does not work, fix the WSL/NVIDIA setup before continuing.
+
+### Optional: native WSL container GPU check
+
+WSL 3.0.1 and later include the native Windows container CLI. From PowerShell, you can independently check whether it can access your GPU:
+
+```powershell
+wslc run --rm --gpus all nvidia/cuda:12.6.0-base-ubuntu24.04 nvidia-smi
+```
+
+This is an optional diagnostic, not a replacement for the Docker GPU check below. The tutorial's `kind` and Docker-backed `k3s` paths depend on the Docker Engine API. Native WSL containers use their own CLI and API; [Docker Engine API compatibility](https://github.com/microsoft/WSL/issues/40976) is tracked separately. Keep using the Docker engine in the Linux distribution for the GPU-capable Kubernetes path.
 
 ## Install `uv`
 
@@ -188,12 +210,20 @@ Keep `kind` available for the starter Kubernetes path and as the fallback if you
 
 `k3s` with the Docker runtime is the tutorial's GPU-capable local ML platform on WSL2. Use it instead of trying to force GPU passthrough through the `kind` starter cluster.
 
-Before creating the cluster, raise WSL/Linux inotify limits for local Kubernetes:
+Before creating the cluster, inspect the current inotify limits:
+
+```bash
+sysctl fs.inotify.max_user_instances fs.inotify.max_user_watches
+```
+
+For this tutorial, aim for at least 1024 instances and 1048576 watches. Only run the corresponding command if the current value is below that target; do not lower a higher limit:
 
 ```bash
 sudo sysctl -w fs.inotify.max_user_instances=1024
 sudo sysctl -w fs.inotify.max_user_watches=1048576
 ```
+
+These changes apply to the running Linux environment. Recheck the values after restarting WSL. The WSL package version alone does not establish whether these limits are sufficient.
 
 Make the NVIDIA runtime the Docker default. This is needed because k3s uses Docker through `cri-dockerd`, and Kubernetes `RuntimeClass` handlers are not the path we rely on in this tutorial:
 
@@ -202,10 +232,11 @@ sudo nvidia-ctk runtime configure --runtime=docker --set-as-default
 sudo systemctl restart docker
 ```
 
-Verify Docker can still see the GPU from inside WSL2:
+Verify Docker can still see the GPU from inside WSL2, both when GPU access is requested explicitly and through the configured default runtime:
 
 ```bash
 docker run --rm --gpus all nvidia/cuda:12.6.0-base-ubuntu24.04 nvidia-smi
+docker run --rm -e NVIDIA_VISIBLE_DEVICES=all -e NVIDIA_DRIVER_CAPABILITIES=compute,utility nvidia/cuda:12.6.0-base-ubuntu24.04 nvidia-smi
 ```
 
 If this fails, fix Docker GPU support before creating the k3s cluster. Kubernetes GPU scheduling depends on the same runtime path.
@@ -374,6 +405,8 @@ You installed and verified the local tooling needed to build a Kubernetes-native
 - [Kubernetes kubectl documentation](https://kubernetes.io/docs/reference/kubectl/)
 - [NVIDIA Container Toolkit installation guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 - [CUDA on WSL user guide](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
+- [Microsoft: WSL containers general availability](https://blogs.windows.com/windowsdeveloper/2026/09/29/wsl-containers-now-generally-available/)
+- [Microsoft: Get started with containers on WSL](https://learn.microsoft.com/en-us/windows/wsl/tutorials/wsl-containers)
 
 ## Acceptance Criteria
 
