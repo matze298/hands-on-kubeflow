@@ -83,7 +83,7 @@ The tutorial should not deeply explain unless needed:
 The core tutorial targets:
 
 ```text
-Linux or WSL2 Linux development machine
+Linux development machine (including WSL 2)
 Optional NVIDIA GPU
 Native Docker Engine
 local Kubernetes

@@ -19,7 +19,7 @@ You will run a Minikube profile named `kubeflow-by-doing` on native Docker, crea
 
 ## Prerequisites
 
-Use an Ubuntu development environment with systemd and room for container images. The toolchain chapter covers native Docker, kubectl, Minikube, and the optional NVIDIA setup. CPU-only readers can complete the Kubernetes and Kubeflow exercises and skip GPU-specific checks.
+Use a Linux development environment with systemd and room for container images. Ubuntu installation commands are provided, and WSL is supported for running the same Linux workflow. The toolchain chapter covers native Docker, kubectl, Minikube, and optional NVIDIA setup. CPU-only readers can complete the Kubernetes and Kubeflow exercises and skip GPU-specific checks.
 
 ## Why This Matters
 

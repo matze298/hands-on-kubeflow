@@ -11,7 +11,7 @@ The core path uses one Minikube profile, `kubeflow-by-doing`, from the first Kub
 By the end of the core tutorial, you will have built a local MLOps environment:
 
 ```text
-Linux / WSL2 dev machine with optional NVIDIA GPU
+Linux development machine, including WSL 2, with optional NVIDIA GPU
   ↓
 Minikube
   ↓

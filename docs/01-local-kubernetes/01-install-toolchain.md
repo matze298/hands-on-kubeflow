@@ -1,6 +1,8 @@
 # Install the Local Toolchain
 
-Run the Bash commands from the repository root in Ubuntu. The tested host used Ubuntu 26.04 on WSL, the WSL 3.x package with a distribution in WSL 2 mode, systemd, and native Docker Engine. On Windows, check the package version, distribution mode, and free space on the drive holding the distribution in PowerShell. The Python environment, Docker layers, node images, and training artifacts all use disk space.
+Use a Linux development machine with a systemd-enabled distribution, Docker Engine, and enough disk space for Python packages, container images, and pipeline artifacts. The commands below give a complete, tested installation path for Ubuntu. On another Linux distribution, install the same tools from its official package sources and follow the linked upstream instructions. The cluster, workload, and GPU chapters use the same commands on Linux and WSL.
+
+WSL is a supported way to run this Linux workflow. The validated WSL setup used a WSL 2 distribution, systemd, and native Docker Engine. For WSL, check the distribution mode and Windows drive space in PowerShell. GPU users also need a WSL-compatible Windows NVIDIA driver.
 
 ```powershell
 wsl --version
@@ -8,7 +10,7 @@ wsl --list --verbose
 Get-PSDrive -PSProvider FileSystem
 ```
 
-In Ubuntu, confirm PID 1 is `systemd` and check available space and memory.
+On Linux or inside WSL, confirm PID 1 is `systemd` and check available space and memory.
 
 ```bash
 ps -p 1 -o comm=
@@ -18,7 +20,7 @@ free -h
 
 ## Install Docker Engine
 
-On a fresh Ubuntu installation, add Docker's official apt repository and install the engine. If you already use native Docker, go straight to the service and container checks. For existing installations with conflicting Ubuntu packages, consult the [Docker Engine installation guide](https://docs.docker.com/engine/install/ubuntu/).
+On Ubuntu, add Docker's official apt repository and install Docker Engine. On another distribution, follow Docker's official instructions for that distribution. If Docker Engine is already installed, continue to the service and container checks.
 
 ```bash
 sudo apt-get update
@@ -56,7 +58,7 @@ docker run --rm hello-world
 
 ## Optional NVIDIA support
 
-CPU-only readers can continue to the Kubernetes tools. For GPU use on WSL, install a WSL-compatible NVIDIA driver on **Windows** and check `nvidia-smi` inside Ubuntu. The Windows driver exposes the GPU to the distribution. This workflow needs neither a Linux NVIDIA kernel driver nor the CUDA SDK inside WSL. [NVIDIA CUDA on WSL guide](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
+CPU-only readers can continue to the Kubernetes tools. On Linux, install the NVIDIA driver supported by the distribution and check `nvidia-smi`. On WSL, install a WSL-compatible NVIDIA driver on **Windows** and check `nvidia-smi` inside the distribution. The Windows driver exposes the GPU to WSL. This workflow needs neither a Linux NVIDIA kernel driver nor the CUDA SDK inside WSL. [NVIDIA CUDA on WSL guide](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
 
 Install NVIDIA Container Toolkit from the production apt repository. With the tested toolkit (1.20.2), the systemd refresh service generates the Container Device Interface (CDI) specification automatically. [NVIDIA installation guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) · [Automatic CDI refresh](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html)
 
@@ -78,7 +80,7 @@ Continue with the GPU profile once the list includes `nvidia.com/gpu=all` and th
 
 ## Install Minikube and kubectl
 
-The examples target Minikube v1.39.0 and Kubernetes v1.37.0. Install the matching standalone kubectl client for the standard commands throughout the tutorial. These commands support Ubuntu amd64 and arm64. [Minikube releases](https://github.com/kubernetes/minikube/releases/tag/v1.39.0) · [kubectl binaries and checksums](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
+The examples target Minikube v1.39.0 and Kubernetes v1.37.0. Install the matching standalone kubectl client for the standard commands throughout the tutorial. The commands below support Ubuntu amd64 and arm64. On other Linux distributions, download the matching official binaries and install them on your PATH. [Minikube releases](https://github.com/kubernetes/minikube/releases/tag/v1.39.0) · [kubectl binaries and checksums](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
 
 ```bash
 (

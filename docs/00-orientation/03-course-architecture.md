@@ -7,7 +7,7 @@ The core path uses one Minikube profile, `kubeflow-by-doing`, from the first Kub
 ## Core Architecture
 
 ```text
-Linux / WSL2 dev machine
+Linux development machine (including WSL 2)
 ├── optional NVIDIA GPU
 ├── host Docker Engine
 ├── Minikube node with its own Docker image store
