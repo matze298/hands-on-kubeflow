@@ -97,6 +97,7 @@ deploymentSpec:
         command:
         - uv
         - run
+        - --no-sync
         - kbd
         image: kubeflow-by-doing/train:local
     exec-train-model-gpu:
@@ -122,6 +123,7 @@ deploymentSpec:
         command:
         - uv
         - run
+        - --no-sync
         - kbd
         image: kubeflow-by-doing/train-gpu:local
         resources:

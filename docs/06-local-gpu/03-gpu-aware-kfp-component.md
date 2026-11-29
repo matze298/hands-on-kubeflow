@@ -50,7 +50,7 @@ def train_model_gpu(  # noqa: PLR0913, PLR0917
 ) -> ContainerSpec:
     return ContainerSpec(
         image="kubeflow-by-doing/train-gpu:local",
-        command=["uv", "run", "kbd"],
+        command=["uv", "run", "--no-sync", "kbd"],
         args=[
             "train-model",
             "--output-dir",
@@ -94,7 +94,7 @@ def evaluate_model(  # noqa: PLR0913, PLR0917
 ) -> ContainerSpec:
     return ContainerSpec(
         image="kubeflow-by-doing/train:local",
-        command=["uv", "run", "kbd"],
+        command=["uv", "run", "--no-sync", "kbd"],
         args=[
             "evaluate-model",
             "--model-dir",

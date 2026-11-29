@@ -46,7 +46,7 @@ COPY src/ ./src/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
-ENTRYPOINT ["uv", "run", "kbd"]
+ENTRYPOINT ["uv", "run", "--no-sync", "kbd"]
 ```
 
 !!! note "CUDA dependencies"
@@ -54,6 +54,8 @@ ENTRYPOINT ["uv", "run", "kbd"]
     The Python base image does not include a separate PyTorch or CUDA installation. `uv sync --frozen` installs the locked PyTorch wheel and its CUDA user-space dependencies on Linux. GPU access still requires a compatible NVIDIA host driver and container GPU injection. Verify CUDA availability and actual GPU training after dependency or driver changes.
 
 `# syntax=docker/dockerfile:1.7` enables the Dockerfile features used below, including the `RUN --mount=type=cache` cache mount.
+
+The runtime entrypoint uses `--no-sync` so the environment installed at build time is reused without dependency synchronization at startup.
 
 ## Add a CUDA Check Command
 
@@ -160,7 +162,7 @@ spec:
     - name: cuda-check
       image: kubeflow-by-doing/train-gpu:local
       imagePullPolicy: IfNotPresent
-      command: ["uv", "run", "kbd", "cuda-check"]
+      command: ["uv", "run", "--no-sync", "kbd", "cuda-check"]
       resources:
         limits:
           nvidia.com/gpu: 1

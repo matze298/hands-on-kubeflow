@@ -65,7 +65,7 @@ COPY src/ ./src/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
-ENTRYPOINT ["uv", "run", "kbd"]
+ENTRYPOINT ["uv", "run", "--no-sync", "kbd"]
 ```
 
 This keeps the image invocation model simple and keeps dependency downloads in a reusable layer:
@@ -75,8 +75,8 @@ This keeps the image invocation model simple and keeps dependency downloads in a
 - BuildKit cache mounts let `uv` reuse downloaded packages across rebuilds
 - `# syntax=docker/dockerfile:1.7` enables the Dockerfile features used below, including the `RUN --mount=type=cache` cache mount
 
-- `docker run ... train-model ...` expands to `uv run kbd train-model ...`
-- KFP container components can reuse the image entrypoint and pass only CLI arguments
+- `docker run ... train-model ...` expands to `uv run --no-sync kbd train-model ...`
+- `--no-sync` runs the installed environment without downloading packages or installing development dependencies at startup; KFP components explicitly use the same command
 
 !!! note "Torch download size"
 
