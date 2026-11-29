@@ -26,7 +26,7 @@ Create `Dockerfile.gpu`:
 ```dockerfile
 # syntax=docker/dockerfile:1.7
 
-FROM pytorch/pytorch:2.7.1-cuda12.6-cudnn9-runtime
+FROM python:3.14-slim
 
 WORKDIR /app
 
@@ -49,15 +49,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 ENTRYPOINT ["uv", "run", "kbd"]
 ```
 
-!!! note
+!!! note "CUDA dependencies"
 
-    Keep the PyTorch/CUDA image tag aligned with the local NVIDIA driver and the PyTorch version in `uv.lock`. When upgrading PyTorch, CUDA, or the NVIDIA driver, update this tag intentionally and rerun the Docker and Kubernetes GPU smoke tests before continuing.
-
-!!! note "Avoiding duplicate Torch downloads"
-
-    This Dockerfile remains lockfile-driven: `uv sync` installs the packages recorded in `uv.lock`. If the PyTorch base image does not exactly match the locked Torch environment, `uv` may download Torch and CUDA-related wheels again.
-
-    The faster alternative is to use a PyTorch runtime image whose Torch, Python, CUDA, and cuDNN versions match this project's dependencies, set `uv` to install into that environment, and skip reinstalling `torch`. Only use that route when such a base image exists for the dependency combination you need. If no viable base image exists, the lockfile-driven approach is slower on the first build but more flexible.
+    The Python base image does not include a separate PyTorch or CUDA installation. `uv sync --frozen` installs the locked PyTorch wheel and its CUDA user-space dependencies on Linux. GPU access still requires a compatible NVIDIA host driver and container GPU injection. Verify CUDA availability and actual GPU training after dependency or driver changes.
 
 `# syntax=docker/dockerfile:1.7` enables the Dockerfile features used below, including the `RUN --mount=type=cache` cache mount.
 
@@ -195,7 +189,7 @@ This lets the CPU and GPU pipelines keep separate runtime contracts:
 
 ```text
 CPU image: Python base image, device=cpu
-GPU image: PyTorch CUDA base image, device=cuda
+GPU image: Python base image with locked CUDA-enabled PyTorch, device=cuda
 ```
 
 ## Acceptance Criteria
@@ -211,7 +205,7 @@ You are done when:
 
 ## References
 
-- [PyTorch Docker images](https://hub.docker.com/r/pytorch/pytorch)
+- [PyTorch installation](https://pytorch.org/get-started/locally/)
 - [NVIDIA CUDA container images](https://hub.docker.com/r/nvidia/cuda)
 - [kind loading images](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster)
 
