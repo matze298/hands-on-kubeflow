@@ -15,31 +15,11 @@ That does not mean you need to become a full-time Kubernetes administrator befor
 
 ## What You Will Build
 
-You will create a local Kubernetes environment on a Linux or WSL2 Linux development machine with an NVIDIA GPU.
-
-This chapter starts with `kind` as the starter cluster backend.
-
-This chapter also sets up a `k3s` cluster on WSL2 as the GPU-capable local ML platform for the later chapters. Use `kind` as the starter and CPU fallback cluster.
+You will run a Minikube profile named `kubeflow-by-doing` on native Docker, create the workload namespace, check DNS and persistent storage, then run and debug Kubernetes Jobs. If your machine has an NVIDIA GPU, the same profile can schedule GPU workloads.
 
 ## Prerequisites
 
-Before starting or resuming this chapter, make sure:
-
-- you are on a Linux or WSL2 Linux development machine with Docker available
-- you have access to an NVIDIA GPU if you want to follow the GPU-capable `k3s` path
-- the local toolchain is installed or ready to install in [Install the Local Toolchain](01-install-toolchain.md)
-- no local Kubernetes cluster needs to be running yet; this chapter creates both the `kind` starter cluster and the local `k3s` GPU cluster
-
-By the end of this chapter, you will have:
-
-- installed the local command-line toolchain
-- created a disposable local Kubernetes cluster
-- created a tutorial namespace
-- run a tiny workload as a Kubernetes `Job`
-- debugged common workload failures
-- verified local GPU visibility in containers
-- prepared the starter cluster for the first Kubernetes exercises
-- prepared the `k3s` GPU cluster that the later Kubeflow and ML chapters assume
+Use an Ubuntu development environment with systemd and room for container images. The toolchain chapter covers native Docker, kubectl, Minikube, and the optional NVIDIA setup. CPU-only readers can complete the Kubernetes and Kubeflow exercises and skip GPU-specific checks.
 
 ## Why This Matters
 
@@ -93,8 +73,8 @@ You are done with Chapter 1 when:
 - a simple Kubernetes `Job` completes successfully
 - you can inspect job logs
 - you can debug a deliberately broken pod
-- `docker run --gpus all ... nvidia-smi` works
-- the `k3s` GPU path is available and a Kubernetes pod can request the GPU
+- a pod resolves the Kubernetes service and a replacement pod reads data from the same PVC
+- for GPU mode, the host CDI probe succeeds and a Kubernetes pod performs a CUDA tensor calculation
 
 ## Next Step
 

@@ -72,7 +72,7 @@ The two-step `uv sync` keeps dependency downloads in a reusable layer and only r
 
 `# syntax=docker/dockerfile:1.7` enables the Dockerfile features used below, including the `RUN --mount=type=cache` cache mount.
 
-## Build the Image
+## Build the Image for Host Testing
 
 ```bash
 docker build -f Dockerfile.serve -t kubeflow-by-doing/serve:local .
@@ -122,18 +122,13 @@ curl http://localhost:8000/healthz
 uv run kbd-client predict --endpoint http://localhost:8000/predict --image-size 16
 ```
 
-## Make the Image Available to the Default Cluster
+## Build the Serving Image in Minikube
 
-If you are on the default k3s path, verify that Docker has the image. k3s uses Docker as its runtime in this tutorial, so no separate image-load command is needed:
-
-```bash
-docker images kubeflow-by-doing/serve:local
-```
-
-If you are on the `kind` fallback path, load the image with:
+The host image supports the bind-mounted model test above. Build the same Dockerfile directly in the node for the Deployment. Each daemon stores its own copy.
 
 ```bash
-kind load docker-image kubeflow-by-doing/serve:local --name kubeflow-by-doing
+./build_docker.sh serve
+minikube -p kubeflow-by-doing image ls | grep -F 'kubeflow-by-doing/serve:local'
 ```
 
 ## Optional GPU Serving Note
@@ -207,7 +202,7 @@ You are done when:
 - the serving container starts locally
 - `/healthz` succeeds
 - `/predict` succeeds
-- the serving image is available to `k3s`, or loaded into `kind` if that is your fallback path
+- the serving image is visible in the named Minikube profile
 
 ## References
 

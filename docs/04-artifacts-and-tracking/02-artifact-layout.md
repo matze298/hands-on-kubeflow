@@ -157,7 +157,7 @@ For Kubernetes pods, these values come from the `artifact-store-credentials` Sec
 Make sure MinIO API port forwarding is running:
 
 ```bash
-kubectl -n minio port-forward svc/minio 9000:9000
+kubectl --context=kubeflow-by-doing -n minio port-forward svc/minio 9000:9000
 ```
 
 Create a small local artifact:

@@ -25,8 +25,8 @@ Delete tutorial InferenceServices first, then optional secrets and service accou
 ## Delete Tutorial InferenceServices
 
 ```bash
-kubectl delete -f infra/kserve/tutorial-model.yaml --ignore-not-found
-kubectl delete -f infra/kserve/sklearn-iris.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/kserve/tutorial-model.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/kserve/sklearn-iris.yaml --ignore-not-found
 ```
 
 Verify:
@@ -41,42 +41,29 @@ kubectl -n kubeflow-by-doing get pods | grep -E "sklearn-iris|tutorial-image-cla
 If no other KServe examples use local MinIO:
 
 ```bash
-kubectl delete -f infra/kserve/service-account.yaml --ignore-not-found
-kubectl delete -f infra/kserve/minio-secret.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/kserve/service-account.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/kserve/minio-secret.yaml --ignore-not-found
 ```
 
 This does not delete Chapter 4's `artifact-store-credentials` secret. The KServe secret is separate because it uses KServe-specific storage annotations.
 
 ## Remove Local Images
 
-Optional local Docker cleanup:
+Remove the optional tag from the node image store:
 
 ```bash
-docker rmi kubeflow-by-doing/kserve:local
+minikube -p kubeflow-by-doing image rm kubeflow-by-doing/kserve:local
 ```
 
 Image cleanup is usually not necessary for a local tutorial. If disk space matters, inspect local Docker images:
 
 ```bash
-docker images | grep kubeflow-by-doing
+minikube -p kubeflow-by-doing image ls | grep kubeflow-by-doing
 ```
 
 ## Remove KServe Itself
 
-Only remove KServe when you are done with the optional add-on:
-
-```bash
-kubectl delete namespace kserve --ignore-not-found
-```
-
-Depending on the install path, cluster-scoped CRDs and dependency components may remain. Inspect before deleting them:
-
-```bash
-kubectl get crd | grep serving.kserve.io
-kubectl get namespaces
-```
-
-For a completely clean local cluster, use the FAQ's `k3s` reset procedure instead of manually deleting every optional dependency one by one.
+The quickstart installs cluster-scoped webhooks, CRDs and shared dependencies. Deleting just the controller namespace can leave webhooks pointing at a missing service. Keep the controller while other workloads use it. For a disposable profile whose workloads and PVCs can all be discarded, see [profile removal](../14-faq/00-overview.md#how-do-i-stop-or-remove-the-tutorial-profile).
 
 ## What KServe Improved
 

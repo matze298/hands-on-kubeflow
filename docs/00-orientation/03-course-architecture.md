@@ -2,16 +2,15 @@
 
 This tutorial is local-first and GPU-aware.
 
-The core path starts with `kind` for the first Kubernetes basics, then uses `k3s` on WSL2 as the default local ML platform. Later chapters expand the same workflow to STACKIT, managed Kubernetes patterns, and CI/CD. Production-style serving and full Kubeflow platform operations are next-step topics once the core workflow is working. A final optional add-on compares the workflow with Flyte instead of Kubeflow Pipelines.
+The core path uses one Minikube profile, `kubeflow-by-doing`, from the first Kubernetes Job through the ML chapters. NVIDIA acceleration is optional. Later chapters expand the same workflow to STACKIT, managed Kubernetes patterns, and CI/CD. Production-style serving and full Kubeflow platform operations are next-step topics once the core workflow is working. A final optional add-on compares the workflow with Flyte instead of Kubeflow Pipelines.
 
 ## Core Architecture
 
 ```text
 Linux / WSL2 dev machine
-├── kind starter cluster
-├── NVIDIA GPU
-├── Docker or compatible container runtime
-├── k3s default cluster for the ML path
+├── optional NVIDIA GPU
+├── host Docker Engine
+├── Minikube node with its own Docker image store
 ├── Kubeflow Pipelines
 ├── local object storage
 ├── optional marimo exploration
@@ -63,4 +62,4 @@ ML engineers often need to know whether their code still behaves correctly when 
 
 Therefore, the tutorial treats local NVIDIA GPU support as part of the core engineering story.
 
-The training task remains small, but the platform should be able to run GPU workloads.
+The CPU pipeline runs on the same platform. The GPU chapter adds an explicit accelerator request to training.

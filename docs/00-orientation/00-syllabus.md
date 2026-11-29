@@ -4,7 +4,7 @@
 
 Build a local, GPU-aware Kubeflow learning environment that turns a normal PyTorch workflow into a reproducible, containerized, Kubernetes-native MLOps workflow.
 
-The tutorial starts from a local Linux or WSL2 development machine with an NVIDIA GPU. Chapter 1 begins with `kind` for the first Kubernetes basics, then the core ML path uses `k3s` as the default local Kubernetes platform. The course expands later to STACKIT, cloud object storage, and CI/CD, then points to production serving and full Kubeflow platform operations as follow-up topics.
+The core path uses one Minikube profile, `kubeflow-by-doing`, from the first Kubernetes Job through the ML chapters. NVIDIA acceleration is optional. The course expands later to STACKIT, cloud object storage, and CI/CD, then points to production serving and full Kubeflow platform operations as follow-up topics.
 
 This is a build-along tutorial: the chapter pages show the files, commands, and manifests to create, and the reader is expected to build the repository state while following along.
 
@@ -60,11 +60,10 @@ Show the local-first, GPU-aware architecture and explain how later expansion cha
 
 Install and verify:
 
-- Docker or compatible container runtime
+- Docker Engine
 - NVIDIA driver and container runtime support
 - `kubectl`
-- `kind` for the starter cluster
-- `k3s` for the default GPU-capable local ML path
+- Minikube with the Docker driver and Docker runtime
 - `helm`
 - `kustomize`
 - `uv`
@@ -75,7 +74,7 @@ Install and verify:
 
 ### 1.2 Create a Local Kubernetes Cluster
 
-Create a disposable local Kubernetes cluster for the starter Kubernetes path, then switch to the GPU-capable `k3s` cluster for the ML chapters.
+Start the Minikube profile and verify DNS, persistent storage, and optional GPU capacity.
 
 Focus:
 
@@ -224,7 +223,7 @@ Focus:
 - Docker cache mounts for dependency reuse
 - GPU-capable image variant
 - CPU fallback where practical
-- loading local images into the local cluster
+- building workload images inside the Minikube node
 
 ### 3.6 Train the Model in Kubeflow
 
@@ -354,7 +353,7 @@ The hands-on KServe work appears later as an optional add-on, after the core ser
 
 ### 6.1 Confirm the GPU Path
 
-Briefly verify that the local `k3s` setup still exposes GPU resources to containers and pods.
+Briefly verify that the GPU-enabled Minikube profile still exposes GPU resources to containers and pods.
 
 Focus:
 
@@ -379,7 +378,7 @@ Run the training component with GPU resources inside Kubeflow.
 Focus:
 
 - accelerator resource requests
-- CPU fallback when GPU is unavailable
+- selecting the CPU pipeline on machines without a GPU
 - component and image compatibility
 - debugging failed GPU scheduling in KFP
 
@@ -539,7 +538,7 @@ Map KFP components, pipeline functions, artifacts, and compile/run habits to Fly
 
 ### 12.2 Local Flyte Workflow
 
-Create `flyte/kbd_flyte_workflow.py`, reuse the tutorial's existing train/evaluate functions, run the workflow locally with `uv run flyte`, and prepare the task environment for a later k3s backend run.
+Create `flyte/kbd_flyte_workflow.py`, reuse the tutorial's existing train/evaluate functions, run the workflow locally with `uv run flyte`, and prepare the task environment for a later Minikube backend run.
 
 ### 12.3 Artifacts, Resources, and Secrets
 
@@ -549,9 +548,9 @@ Explain why inline model payloads are only a teaching shortcut, then cover durab
 
 Explain what changes when Flyte moves from local execution to a remote backend, including Kubernetes task pods, images, artifact storage, identity, GPU scheduling, observability, CI/CD impact, and the final Flyte-vs-KFP decision.
 
-### 12.5 Run Flyte on k3s
+### 12.5 Run Flyte on Minikube
 
-Install a local Flyte backend into the tutorial's `k3s` cluster, build a Flyte task image, verify the local Docker tag is available to k3s, deploy the Flyte environment, and submit the workflow so it runs as Kubernetes task pods.
+Install a local Flyte backend into the tutorial's Minikube cluster, build a Flyte task image in the node, verify its local tag, deploy the Flyte environment, and submit the workflow so it runs as Kubernetes task pods.
 
 ## 13. KServe Add-On
 
@@ -575,6 +574,6 @@ Collect practical recovery procedures for common local tutorial problems.
 Focus:
 
 - resetting tutorial namespaces without rebuilding the whole cluster
-- hard-resetting the local `k3s` cluster when the platform itself is unhealthy
+- recreating the named Minikube profile when the platform itself is unhealthy
 - restarting or reinstalling standalone Kubeflow Pipelines
 - linking back to the setup chapters instead of duplicating the full install flow

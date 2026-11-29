@@ -1,13 +1,13 @@
-# Run Flyte on k3s
+# Run Flyte on Minikube
 
 The earlier Flyte pages run the workflow locally. That is useful for comparing authoring style, but it does not prove the workflow is Kubernetes-compatible.
 
-This page turns the add-on into a real local platform path:
+This optional build-along targets the following deployment. The Helm configuration can be rendered for Kubernetes v1.37.0. A live backend install and remote task run on this profile are unverified.
 
 ```text
 repository checkout
   ->
-k3s
+Minikube
   ->
 Flyte backend in Kubernetes
   ->
@@ -27,7 +27,7 @@ You will create target files while following this page:
 ```text
 infra/flyte/
 ├── postgres.yaml
-└── k3s-values.yaml
+└── minikube-values.yaml
 
 flyte/
 ├── Dockerfile
@@ -40,7 +40,7 @@ The `kbd_flyte_workflow.py` file already exists from the local Flyte page. This 
 
 You should already have:
 
-- the `k3s-kubeflow` context from [Create a Local Kubernetes Cluster](../01-local-kubernetes/02-create-local-cluster.md)
+- the `kubeflow-by-doing` context from [Create a Local Kubernetes Cluster](../01-local-kubernetes/02-create-local-cluster.md)
 - the tutorial MinIO service from [Install Local Object Storage](../04-artifacts-and-tracking/01-install-minio.md)
 - the local Flyte workflow from [Local Flyte Workflow](02-local-flyte-workflow.md)
 - `helm`, `kubectl`, `docker`, and `uv`
@@ -48,7 +48,7 @@ You should already have:
 Verify the cluster:
 
 ```bash
-kubectl config use-context k3s-kubeflow
+kubectl config use-context kubeflow-by-doing
 kubectl get nodes
 kubectl get pods -n kube-system
 kubectl get pods -n minio
@@ -60,7 +60,7 @@ If MinIO is not installed, complete [Install Local Object Storage](../04-artifac
 ## Create the Flyte Namespace
 
 ```bash
-kubectl create namespace flyte --dry-run=client -o yaml | kubectl apply -f -
+kubectl --context=kubeflow-by-doing create namespace flyte --dry-run=client -o yaml | kubectl --context=kubeflow-by-doing apply -f -
 ```
 
 Keep Flyte separate from:
@@ -76,7 +76,15 @@ That separation makes cleanup and debugging easier.
 
 ## Create a Local Postgres Database
 
-The small Flyte backend needs a relational database for platform metadata. Create `infra/flyte/postgres.yaml`:
+The Flyte 2 deployment guide calls for a supported Kubernetes version, PostgreSQL 12 or newer, and object storage. The chart does not declare an upper Kubernetes version. Check available node memory before running Flyte alongside KFP. [Flyte deployment requirements](https://www.union.ai/docs/v2/flyte/oss-deployment/overview/)
+
+Create the directory for the database and chart configuration.
+
+```bash
+mkdir -p infra/flyte
+```
+
+Create `infra/flyte/postgres.yaml`:
 
 ```yaml
 apiVersion: v1
@@ -167,14 +175,13 @@ spec:
 Apply it:
 
 ```bash
-mkdir -p infra/flyte
-kubectl apply -f infra/flyte/postgres.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/flyte/postgres.yaml
 kubectl -n flyte rollout status deployment/flyte-postgres --timeout=120s
 ```
 
 This is a local tutorial database, not a production database design.
 
-## Configure Flyte for k3s
+## Configure Flyte for Minikube
 
 Flyte's platform deployment documentation presents Helm charts as the Kubernetes deployment path. For this local tutorial, use the small `flyte-binary` chart and point it at:
 
@@ -183,31 +190,24 @@ Flyte's platform deployment documentation presents Helm charts as the Kubernetes
 - the tutorial bucket `kubeflow-by-doing`
 - unauthenticated local access through port forwarding
 
-Create `infra/flyte/k3s-values.yaml`:
+Create `infra/flyte/minikube-values.yaml`:
 
 ```yaml
+fullnameOverride: flyte
 flyte-core-components:
   runs:
     storagePrefix: s3://kubeflow-by-doing/flyte-data
-    database:
-      postgres:
-        host: flyte-postgres.flyte.svc.cluster.local
-        port: 5432
-        dbname: flyte
-        username: postgres
-        password: flyte
-        options: sslmode=disable
 configuration:
   database:
-    username: postgres
-    password: flyte
-    host: flyte-postgres.flyte.svc.cluster.local
-    port: 5432
-    dbname: flyte
-    options: sslmode=disable
+    postgres:
+      username: postgres
+      password: flyte
+      host: flyte-postgres.flyte.svc.cluster.local
+      port: 5432
+      dbname: flyte
+      options: sslmode=disable
   storage:
     metadataContainer: kubeflow-by-doing
-    userDataContainer: kubeflow-by-doing
     provider: s3
     providerConfig:
       s3:
@@ -218,8 +218,6 @@ configuration:
         authType: accesskey
         accessKey: minioadmin
         secretKey: minioadmin123
-  auth:
-    enabled: false
   inline:
     plugins:
       k8s:
@@ -245,7 +243,7 @@ deployment:
 
 The `gpu-resource-name` value matches the Kubernetes extended resource exposed by the NVIDIA device plugin. Flyte's GPU documentation describes the same `nvidia.com/gpu` resource path.
 
-The values set both the general Flyte storage/database keys and the `flyte-core-components.runs` keys used by the v2 `flyte-binary` chart. Keep those in sync when changing the local bucket or database service.
+The metadata bucket and run storage prefix must point to the same Chapter 4 bucket. Both the backend and an uploading client must reach MinIO at the hostname used in presigned URLs. The submission commands below run the client in a pod so it can resolve the service DNS name.
 
 ## Install the Flyte Backend
 
@@ -253,22 +251,25 @@ Install with Helm:
 
 ```bash
 helm repo add flyteorg https://flyteorg.github.io/flyte --force-update
-helm repo update
+helm repo update flyteorg
+export FLYTE_CHART_VERSION=v2.0.57
+helm template flyte flyteorg/flyte-binary --version "$FLYTE_CHART_VERSION" \
+  --namespace flyte --kube-version 1.37.0 -f infra/flyte/minikube-values.yaml > /dev/null
 
 helm upgrade --install flyte flyteorg/flyte-binary \
   --namespace flyte \
-  --create-namespace \
-  -f infra/flyte/k3s-values.yaml
+  --kube-context kubeflow-by-doing --version "$FLYTE_CHART_VERSION" \
+  -f infra/flyte/minikube-values.yaml
 ```
 
 Wait for the backend:
 
 ```bash
 kubectl -n flyte get pods
-kubectl -n flyte rollout status deployment -l app.kubernetes.io/name=flyte-binary --timeout=180s
+kubectl -n flyte rollout status deployment/flyte --timeout=180s
 ```
 
-If the label selector does not match your chart version, inspect the objects directly:
+If rollout fails, inspect the deployment, service and pod events:
 
 ```bash
 kubectl -n flyte get deploy
@@ -283,33 +284,23 @@ Chart names and labels can change. Keep the chapter pattern, but verify against 
 In one terminal, forward the backend API:
 
 ```bash
-kubectl -n flyte port-forward svc/flyte-flyte-binary-http 8090:8090
+kubectl -n flyte port-forward svc/flyte-http 8090:8090
 ```
 
 Keep that terminal open.
 
-If you also want to inspect the Flyte console, use a second terminal:
-
-```bash
-kubectl -n flyte port-forward svc/flyte-flyte-binary-console 8088:80
-```
-
-Then open:
-
-```text
-http://localhost:8088/v2
-```
+The CLI uses the HTTP endpoint directly. The optional web console also needs routing to the API at the same browser origin. For this port-forward exercise, use the CLI.
 
 In another terminal, create a remote Flyte config:
 
 ```bash
-mkdir -p .flyte/k3s-kubeflow
+mkdir -p .flyte/kubeflow-by-doing
 uv run flyte create config \
   --endpoint localhost:8090 \
   --insecure \
   --project kubeflow-by-doing \
   --domain development \
-  --output .flyte/k3s-kubeflow/config.yaml \
+  --output .flyte/kubeflow-by-doing/config.yaml \
   --force
 ```
 
@@ -318,16 +309,16 @@ The `.flyte/` directory remains machine-local and ignored by the repository.
 Check connectivity:
 
 ```bash
-uv run flyte --config .flyte/k3s-kubeflow/config.yaml get project
+uv run flyte --config .flyte/kubeflow-by-doing/config.yaml get project
 ```
 
 If the `kubeflow-by-doing` project does not exist, create it:
 
 ```bash
-uv run flyte --config .flyte/k3s-kubeflow/config.yaml create project \
+uv run flyte --config .flyte/kubeflow-by-doing/config.yaml create project \
   --id kubeflow-by-doing \
   --name "Kubeflow by Doing" \
-  --description "Local k3s Flyte project for the optional add-on."
+  --description "Local Minikube Flyte project for the optional add-on."
 ```
 
 ## Build a Flyte Task Image
@@ -352,28 +343,35 @@ RUN pip install --no-cache-dir uv \
     && uv sync --frozen --no-dev
 ```
 
-Build the image. Because the tutorial k3s cluster uses the host Docker runtime, the local image is available to k3s pods after the build:
+Build inside the profile’s Docker daemon in Bash. The subshell keeps the host Docker environment available after the build.
 
 ```bash
 export KBD_FLYTE_IMAGE=kubeflow-by-doing/flyte-cpu:local
 
-docker build -f flyte/Dockerfile -t "$KBD_FLYTE_IMAGE" .
-docker images "$KBD_FLYTE_IMAGE"
+(
+  set -eu
+  node_env=$(minikube -p kubeflow-by-doing docker-env --shell bash)
+  eval "$node_env"
+  test "${MINIKUBE_ACTIVE_DOCKERD:-}" = kubeflow-by-doing
+  docker build -f flyte/Dockerfile -t "$KBD_FLYTE_IMAGE" .
+)
+minikube -p kubeflow-by-doing image ls | grep -F "$KBD_FLYTE_IMAGE"
 ```
 
-Verify that the cluster can pull the image:
+Verify the tag can run without pulling from a registry:
 
 ```bash
-kubectl -n kubeflow-by-doing run flyte-image-smoke \
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing run flyte-image-smoke \
   --image="$KBD_FLYTE_IMAGE" \
-  --restart=Never \
-  --command -- uv run python -c "import kubeflow_by_doing; print('ok')"
+  --restart=Never --image-pull-policy=Never \
+  --command -- python -c "import kubeflow_by_doing; print('ok')"
 
+kubectl -n kubeflow-by-doing wait --for=jsonpath='{.status.phase}'=Succeeded pod/flyte-image-smoke --timeout=120s
 kubectl -n kubeflow-by-doing logs pod/flyte-image-smoke
-kubectl -n kubeflow-by-doing delete pod flyte-image-smoke --ignore-not-found
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing delete pod flyte-image-smoke --ignore-not-found
 ```
 
-If the image pull fails, confirm k3s was installed with the Docker runtime from Chapter 1 and that `docker images "$KBD_FLYTE_IMAGE"` shows the tag.
+If the pod reports an unavailable image, compare its exact image name with the profile inventory and repeat the node build.
 
 ## Deploy the Flyte Environment
 
@@ -387,13 +385,20 @@ env = flyte.TaskEnvironment(
 )
 ```
 
-Deploy that environment to the k3s Flyte backend:
+Start a CLI pod using the same image. It contains the workflow under `/app/flyte`. Its config uses the in-cluster API address. The host config above continues to work for inspecting projects via port-forward.
 
 ```bash
-export PYTHONPATH="$PWD/src"
 export KBD_FLYTE_IMAGE=kubeflow-by-doing/flyte-cpu:local
+kubectl --context=kubeflow-by-doing -n flyte run flyte-client \
+  --image="$KBD_FLYTE_IMAGE" --image-pull-policy=Never --restart=Never \
+  --command -- sleep infinity
+kubectl --context=kubeflow-by-doing -n flyte wait --for=condition=Ready pod/flyte-client --timeout=120s
+kubectl --context=kubeflow-by-doing -n flyte exec flyte-client -- \
+  flyte create config --endpoint flyte-http.flyte.svc.cluster.local:8090 --insecure \
+  --project kubeflow-by-doing --domain development --output /tmp/flyte-config.yaml --force
 
-uv run flyte --config .flyte/k3s-kubeflow/config.yaml deploy \
+kubectl --context=kubeflow-by-doing -n flyte exec flyte-client -- \
+  flyte --config /tmp/flyte-config.yaml deploy \
   --project kubeflow-by-doing \
   --domain development \
   --image kbd-flyte="$KBD_FLYTE_IMAGE" \
@@ -413,7 +418,8 @@ That keeps the workflow source portable. Local execution can ignore the mapping;
 Submit a remote run:
 
 ```bash
-uv run flyte --config .flyte/k3s-kubeflow/config.yaml run \
+kubectl --context=kubeflow-by-doing -n flyte exec flyte-client -- \
+  flyte --config /tmp/flyte-config.yaml run \
   --project kubeflow-by-doing \
   --domain development \
   --image kbd-flyte="$KBD_FLYTE_IMAGE" \
@@ -437,7 +443,7 @@ kubectl get pods -A | grep -i flyte
 kubectl get events -A --sort-by=.lastTimestamp | tail -n 30
 ```
 
-If you see task pods in a project/domain namespace created by Flyte, describe one:
+The v2 chart defaults to running task pods in the `flyte` namespace. Inspect a task pod and its image pull policy. A local tag requires `IfNotPresent` or `Never`:
 
 ```bash
 kubectl describe pod <task-pod-name> -n <task-namespace>
@@ -446,7 +452,7 @@ kubectl logs <task-pod-name> -n <task-namespace>
 
 ## Add a GPU Task Later
 
-Do not make the first k3s backend run require a GPU. First prove that:
+Do not make the first Minikube backend run require a GPU. First prove that:
 
 - the backend starts
 - the image pulls
@@ -460,7 +466,7 @@ After that, create a separate GPU task environment:
 gpu_env = flyte.TaskEnvironment(
     name="kubeflow-by-doing-flyte-gpu",
     image=flyte.Image.from_ref_name("kbd-flyte-gpu"),
-    resources=flyte.Resources(cpu="2", memory="8Gi", gpu="T4:1"),
+    resources=flyte.Resources(cpu="1", memory="2Gi", gpu=1),
 )
 ```
 
@@ -470,7 +476,7 @@ Then verify the cluster still advertises GPU capacity:
 kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" allocatable gpu="}{.status.allocatable.nvidia\.com/gpu}{"\n"}{end}'
 ```
 
-If that output is empty, fix the Chapter 1 k3s GPU path before debugging Flyte task code.
+If the allocatable value is missing or zero, fix the Chapter 1 Minikube GPU path before debugging Flyte task code.
 
 ## Debug Common Failures
 
@@ -509,7 +515,7 @@ uv run flyte create config \
   --insecure \
   --project kubeflow-by-doing \
   --domain development \
-  --output .flyte/k3s-kubeflow/config.yaml \
+  --output .flyte/kubeflow-by-doing/config.yaml \
   --force
 ```
 
@@ -527,12 +533,7 @@ It should be:
 kubeflow-by-doing/flyte-cpu:local
 ```
 
-Then rebuild it and confirm Docker can see the tag:
-
-```bash
-docker build -f flyte/Dockerfile -t "$KBD_FLYTE_IMAGE" .
-docker images "$KBD_FLYTE_IMAGE"
-```
+Repeat the node build in [Build a Flyte Task Image](#build-a-flyte-task-image) and verify the task pod’s image policy.
 
 ### Task pods cannot write artifacts
 
@@ -565,11 +566,11 @@ This is normal Kubernetes scheduling debugging. Flyte submits the work, but Kube
 
 ## Cleanup
 
-To remove only Flyte:
+Deleting the Flyte namespace also deletes its Postgres claim and run metadata. To remove the optional backend:
 
 ```bash
-helm uninstall flyte -n flyte
-kubectl delete namespace flyte --ignore-not-found
+helm uninstall flyte --kube-context kubeflow-by-doing -n flyte
+kubectl --context=kubeflow-by-doing delete namespace flyte --ignore-not-found
 ```
 
 Do not delete `minio` unless you intentionally want to lose local tutorial artifacts.
@@ -577,7 +578,7 @@ Do not delete `minio` unless you intentionally want to lose local tutorial artif
 To remove the local image tag:
 
 ```bash
-docker rmi kubeflow-by-doing/flyte-cpu:local
+minikube -p kubeflow-by-doing image rm kubeflow-by-doing/flyte-cpu:local
 ```
 
 ## Acceptance Criteria
@@ -585,21 +586,21 @@ docker rmi kubeflow-by-doing/flyte-cpu:local
 You are done when:
 
 - `kubectl get pods -n flyte` shows the Flyte backend running
-- `.flyte/k3s-kubeflow/config.yaml` points at the local Flyte backend
-- `uv run flyte --config .flyte/k3s-kubeflow/config.yaml get project` works
-- `docker images kubeflow-by-doing/flyte-cpu:local` shows the local task image
+- `.flyte/kubeflow-by-doing/config.yaml` points at the local Flyte backend
+- `uv run flyte --config .flyte/kubeflow-by-doing/config.yaml get project` works
+- `minikube -p kubeflow-by-doing image ls` shows the local task image
 - `flyte/kbd_flyte_workflow.py` deploys with the `kbd-flyte` image mapping
-- the workflow can be submitted to the k3s Flyte backend
+- the workflow can be submitted to the Minikube Flyte backend
 - you can find the resulting Flyte task pods with `kubectl`
 - you can explain how this differs from `uv run flyte run --local`
 
 ## References
 
-- [Flyte platform deployment](https://www.union.ai/docs/v2/flyte/deployment/)
+- [Flyte binary chart deployment](https://www.union.ai/docs/v2/flyte/oss-deployment/aws-deployment/flyte-binary/)
 - [Flyte GPU access configuration](https://www.union.ai/docs/v2/flyte/deployment/flyte-configuration/configuring-access-to-gpus/)
 - [Flyte resources](https://www.union.ai/docs/v2/flyte/user-guide/configure-tasks/resources/)
 - [Flyte secrets](https://www.union.ai/docs/v2/flyte/user-guide/configure-tasks/secrets/)
-- [k3s documentation](https://docs.k3s.io/)
+- [Minikube documentation](https://minikube.sigs.k8s.io/docs/)
 
 ## End of Add-On
 

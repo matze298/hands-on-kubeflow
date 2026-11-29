@@ -43,7 +43,7 @@ You need:
 
 - MinIO running
 - a trained model uploaded to MinIO
-- the serving image available to the default `k3s` cluster, or loaded into `kind` if you are using the fallback path
+- the serving image built in the Minikube node as shown in the previous section
 - the `artifact-store-credentials` Secret from Chapter 4
 
 Use a known run ID:
@@ -55,7 +55,7 @@ export RUN_ID=manual-local-001
 If you need to upload a model first, port-forward MinIO:
 
 ```bash
-kubectl -n minio port-forward svc/minio 9000:9000
+kubectl --context=kubeflow-by-doing -n minio port-forward svc/minio 9000:9000
 ```
 
 Then in another terminal:
@@ -118,7 +118,7 @@ The server uses the Chapter 4 `artifact-store-credentials` Secret.
 Verify:
 
 ```bash
-kubectl -n kubeflow-by-doing get secret artifact-store-credentials
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get secret artifact-store-credentials
 ```
 
 ## Create the Deployment
@@ -246,46 +246,40 @@ spec:
       targetPort: http
 ```
 
-## Load the Serving Image into the Cluster
+## Check the Serving Image in Minikube
+
+The Deployment uses `IfNotPresent` for its `:local` tag. Rebuild with `./build_docker.sh serve` after changing the serving code.
 
 ```bash
-mkdir -p build
-docker save kubeflow-by-doing/serve:local > build/serve-image.tar
-docker images kubeflow-by-doing/serve:local
-```
-
-If you are using the `kind` fallback path, load it with:
-
-```bash
-kind load docker-image kubeflow-by-doing/serve:local --name kubeflow-by-doing
+minikube -p kubeflow-by-doing image ls | grep -F 'kubeflow-by-doing/serve:local'
 ```
 
 ## Apply the Manifests
 
 ```bash
-kubectl apply -f manifests/model-server/configmap.yaml
-kubectl apply -f manifests/model-server/deployment.yaml
-kubectl apply -f manifests/model-server/service.yaml
+kubectl --context=kubeflow-by-doing apply -f manifests/model-server/configmap.yaml
+kubectl --context=kubeflow-by-doing apply -f manifests/model-server/deployment.yaml
+kubectl --context=kubeflow-by-doing apply -f manifests/model-server/service.yaml
 ```
 
 Wait:
 
 ```bash
-kubectl -n kubeflow-by-doing rollout status deployment/model-server --timeout=120s
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing rollout status deployment/model-server --timeout=120s
 ```
 
 ## Inspect the Pod
 
 ```bash
-kubectl -n kubeflow-by-doing get pods -l app.kubernetes.io/name=model-server
-kubectl -n kubeflow-by-doing logs deployment/model-server -c download-model
-kubectl -n kubeflow-by-doing logs deployment/model-server -c server
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get pods -l app.kubernetes.io/name=model-server
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs deployment/model-server -c download-model
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs deployment/model-server -c server
 ```
 
 ## Port-Forward the Service
 
 ```bash
-kubectl -n kubeflow-by-doing port-forward svc/model-server 8000:8000
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing port-forward svc/model-server 8000:8000
 ```
 
 ## Check Health
@@ -307,7 +301,7 @@ uv run kbd-client predict --endpoint http://localhost:8000/predict --image-size 
 Inspect init-container logs:
 
 ```bash
-kubectl -n kubeflow-by-doing logs deployment/model-server -c download-model
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs deployment/model-server -c download-model
 ```
 
 Check:
@@ -321,14 +315,14 @@ Check:
 
 ### `ImagePullBackOff`
 
-The serving image may not be available to the active local cluster. On k3s, confirm the Docker tag exists locally. On `kind`, re-run the image load step above, then retry the deployment.
+Check the tag in the named node using the command above, then retry the deployment.
 
 ### Readiness probe fails
 
 Check server logs:
 
 ```bash
-kubectl -n kubeflow-by-doing logs deployment/model-server -c server
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs deployment/model-server -c server
 ```
 
 Most likely causes:
@@ -341,9 +335,9 @@ Most likely causes:
 ## Cleanup
 
 ```bash
-kubectl delete -f manifests/model-server/service.yaml --ignore-not-found
-kubectl delete -f manifests/model-server/deployment.yaml --ignore-not-found
-kubectl delete -f manifests/model-server/configmap.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f manifests/model-server/service.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f manifests/model-server/deployment.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f manifests/model-server/configmap.yaml --ignore-not-found
 ```
 
 ## Acceptance Criteria

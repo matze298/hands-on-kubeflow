@@ -266,27 +266,18 @@ Target CLI arguments in the KFP component:
 (git_sha,)
 ```
 
-## Rebuild and Reload the Image
+## Rebuild the Training Image
 
-Because the Python package changed:
+Run the Python checks, then build the updated image directly in Minikube.
 
 ```bash
-uv sync
-uv run ruff format .
 uv run ruff check .
 uv run ty check
 uv run pytest
-mkdir -p build
-docker build -t kubeflow-by-doing/train:local .
-docker save kubeflow-by-doing/train:local > build/train-image.tar
-docker images kubeflow-by-doing/train:local
+./build_docker.sh cpu
 ```
 
-If you are using the `kind` fallback path, load the image with:
-
-```bash
-kind load docker-image kubeflow-by-doing/train:local --name kubeflow-by-doing
-```
+Disable caching in the KFP run settings when validating changes to the local tag.
 
 ## Compile the Pipeline
 
@@ -305,7 +296,7 @@ ls -lh compiled/image_classification_pipeline.yaml
 Open KFP:
 
 ```bash
-kubectl -n kubeflow port-forward svc/ml-pipeline-ui 8080:80
+kubectl --context=kubeflow-by-doing -n kubeflow port-forward svc/ml-pipeline-ui 8080:80
 ```
 
 Open:
@@ -408,7 +399,7 @@ For the first version, treat MLflow run IDs as optional lineage data. Keep them 
 Inspect the pod:
 
 ```bash
-kubectl describe pod -n <namespace> <pod-name>
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <pod-name>
 ```
 
 Look for environment variables from `artifact-store-credentials`.

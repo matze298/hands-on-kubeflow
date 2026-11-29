@@ -199,16 +199,11 @@ ls -lh compiled/image_classification_pipeline.yaml
 
 ## Make the Image Available to the Active Local Cluster
 
-If you rebuilt the image on the default k3s path, verify that Docker has it. k3s uses Docker as its runtime in this tutorial, so no separate load command is needed:
+Build the current checkout in the named Minikube node. Kubernetes defaults to `IfNotPresent` for the component’s explicit `:local` tag.
 
 ```bash
-docker images kubeflow-by-doing/train:local
-```
-
-If you are using the `kind` fallback path instead, load the image with:
-
-```bash
-kind load docker-image kubeflow-by-doing/train:local --name kubeflow-by-doing
+./build_docker.sh cpu
+minikube -p kubeflow-by-doing image ls | grep -F 'kubeflow-by-doing/train:local'
 ```
 
 ## Run in KFP
@@ -216,7 +211,7 @@ kind load docker-image kubeflow-by-doing/train:local --name kubeflow-by-doing
 Port-forward the KFP UI:
 
 ```bash
-kubectl port-forward -n kubeflow svc/ml-pipeline-ui 8080:80
+kubectl --context=kubeflow-by-doing port-forward -n kubeflow svc/ml-pipeline-ui 8080:80
 ```
 
 Open:
@@ -231,7 +226,7 @@ Upload:
 compiled/image_classification_pipeline.yaml
 ```
 
-Run with:
+Disable caching in the run settings to execute the rebuilt image. Run with:
 
 ```text
 epochs: 2
@@ -252,16 +247,10 @@ In the KFP UI:
 
 ### `ImagePullBackOff`
 
-On the default k3s path, verify that Docker has the image:
+Check that the image is present in this profile. Rerun `./build_docker.sh cpu` if it is missing.
 
 ```bash
-docker images kubeflow-by-doing/train:local
-```
-
-On the `kind` fallback path, load the image into the kind nodes:
-
-```bash
-kind load docker-image kubeflow-by-doing/train:local --name kubeflow-by-doing
+minikube -p kubeflow-by-doing image ls | grep -F 'kubeflow-by-doing/train:local'
 ```
 
 ### Component cannot find `kbd`

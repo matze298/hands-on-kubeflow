@@ -15,7 +15,7 @@ kbd evaluate-model ...
 
 inside a container.
 
-Then make the image available to the default GPU-capable `k3s` cluster from Chapter 1. If you are staying on the `kind` fallback path, load the image into that cluster instead.
+Build the image in the Minikube node for the Kubernetes smoke test.
 
 ## Why This Matters
 
@@ -82,27 +82,12 @@ This keeps the image invocation model simple and keeps dependency downloads in a
 
     PyTorch wheels can be large, especially on Linux where the locked package may include CUDA runtime dependencies such as cuDNN, cuBLAS, NCCL, and Triton. The Dockerfile above keeps the Python environment fully lockfile-driven, which is flexible when changing Python or PyTorch versions, but the first uncached build can spend a long time downloading Torch packages.
 
-    A faster alternative is to start from a PyTorch runtime base image whose Torch, Python, CUDA, and cuDNN versions match this project's dependencies, then configure `uv` to install into that environment and skip reinstalling `torch`. Only use that route when a viable base image exists for the dependency combination you need. Otherwise, keep the lockfile-driven `python:3.14-slim` build and let BuildKit cache the downloads.
+## Build for Host Docker
 
-## Build the Image
+For the following bind-mounted training and evaluation tests, use host Docker. Run this in a fresh shell using the host's default Docker context.
 
 ```bash
 docker build -f Dockerfile -t kubeflow-by-doing/train:local .
-```
-
-If you prefer a wrapper script, put the same command into `build_docker.sh` and run that file instead. A small POSIX shell wrapper is enough:
-
-```sh
-#!/usr/bin/env sh
-set -eu
-
-docker build -f Dockerfile -t kubeflow-by-doing/train:local .
-```
-
-Verify:
-
-```bash
-docker images | grep kubeflow-by-doing
 ```
 
 ## Run Training in the Container
@@ -110,7 +95,7 @@ docker images | grep kubeflow-by-doing
 ```bash
 mkdir -p outputs/container-train
 
-docker run --rm \
+docker run --rm --network=none \
   -v "$PWD/outputs/container-train:/outputs" \
   kubeflow-by-doing/train:local \
   train-model \
@@ -130,7 +115,7 @@ ls -lh outputs/container-train
 ## Run Evaluation in the Container
 
 ```bash
-docker run --rm \
+docker run --rm --network=none \
   -v "$PWD/outputs/container-train:/outputs" \
   kubeflow-by-doing/train:local \
   evaluate-model \
@@ -146,26 +131,49 @@ Verify:
 cat outputs/container-train/metrics.json
 ```
 
-## Make the Image Available to the GPU-Capable Local Cluster
+## Build for Minikube
 
-Building the image makes it available to your host Docker daemon. The default `k3s` path in this tutorial also uses Docker as its runtime, so locally built images are available to k3s pods without a separate image-load command.
+Host Docker and the Minikube node have separate image stores. Build directly in the node to avoid transferring a large image archive. Readers doing both host and cluster tests need disk space for both builds.
 
-Verify that Docker has the image:
+Create `build_docker.sh` in the repository root. The Bash subshell scopes the Docker environment to the build. Capture the output of `docker-env` first so a failed profile lookup stops the script before Docker runs.
 
 ```bash
-docker images kubeflow-by-doing/train:local
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "${1:-cpu}" in
+  cpu) dockerfile=Dockerfile; image=train ;;
+  gpu) dockerfile=Dockerfile.gpu; image=train-gpu ;;
+  serve) dockerfile=Dockerfile.serve; image=serve ;;
+  *) echo "Usage: $0 [cpu|gpu|serve]" >&2; exit 2 ;;
+esac
+
+(
+  unset DOCKER_CONTEXT DOCKER_HOST MINIKUBE_ACTIVE_DOCKERD BUILDX_BUILDER
+  node_env=$(minikube -p kubeflow-by-doing docker-env --shell bash)
+  eval "$node_env"
+  if [[ ${MINIKUBE_ACTIVE_DOCKERD:-} != kubeflow-by-doing || -z ${DOCKER_HOST:-} ]]; then
+    echo 'Could not select the kubeflow-by-doing Docker daemon.' >&2
+    exit 1
+  fi
+  tag="kubeflow-by-doing/$image:local"
+  docker build -f "$dockerfile" -t "$tag" .
+  docker image inspect "$tag" --format '{{.Id}}'
+)
 ```
 
-If you are using the `kind` fallback path instead, `kind` has its own node image store. Load the image with:
+From the repository root:
 
 ```bash
-kind load docker-image kubeflow-by-doing/train:local --name kubeflow-by-doing
+chmod +x build_docker.sh
+./build_docker.sh cpu
+minikube -p kubeflow-by-doing image ls | grep -F 'kubeflow-by-doing/train:local'
 ```
 
 Verify with a one-off pod:
 
 ```bash
-kubectl run train-image-smoke-test \
+kubectl --context=kubeflow-by-doing run train-image-smoke-test \
   --image=kubeflow-by-doing/train:local \
   --restart=Never \
   --image-pull-policy=Never \
@@ -175,22 +183,18 @@ kubectl run train-image-smoke-test \
 Inspect logs:
 
 ```bash
-kubectl logs pod/train-image-smoke-test
+kubectl --context=kubeflow-by-doing logs pod/train-image-smoke-test
 ```
 
 Cleanup:
 
 ```bash
-kubectl delete pod train-image-smoke-test --ignore-not-found
+kubectl --context=kubeflow-by-doing delete pod train-image-smoke-test --ignore-not-found
 ```
 
-## GPU Image Note
+## GPU Image
 
-Chapter 3 assumes the GPU-capable `k3s` path is available for meaningful PyTorch-on-Kubernetes work.
-
-The image shown here still uses a CPU-oriented Python base image because it is the smallest packaging step that proves the CLI, dependencies, and entrypoint are wired correctly.
-
-Once the packaging path is stable, you can swap to a CUDA-enabled PyTorch base image without changing the overall chapter structure.
+Chapter 6 builds a separately tagged image from the same Python base and locked dependencies. The GPU training component requests a GPU and selects CUDA explicitly.
 
 ## Common Problems
 
@@ -214,29 +218,24 @@ Check that:
 
 ### Container works locally but pod fails
 
-On the default k3s path, verify that the image exists in Docker and that the pod uses `--image-pull-policy=Never` or a non-remote local tag:
+Rebuild in the named Minikube node and verify the local tag. The smoke pod uses `Never` to surface a missing image immediately.
 
 ```bash
-docker images kubeflow-by-doing/train:local
-```
-
-On the `kind` fallback path, the image probably was not imported into the active cluster. Run:
-
-```bash
-kind load docker-image kubeflow-by-doing/train:local --name kubeflow-by-doing
+./build_docker.sh cpu
+minikube -p kubeflow-by-doing image ls | grep -F 'kubeflow-by-doing/train:local'
 ```
 
 Then inspect pod events:
 
 ```bash
-kubectl describe pod train-image-smoke-test
+kubectl --context=kubeflow-by-doing describe pod train-image-smoke-test
 ```
 
 ## Cleanup
 
 ```bash
 rm -rf outputs/container-train
-kubectl delete pod train-image-smoke-test --ignore-not-found
+kubectl --context=kubeflow-by-doing delete pod train-image-smoke-test --ignore-not-found
 ```
 
 Optionally:
@@ -253,7 +252,7 @@ You are done when:
 - `docker build -f Dockerfile -t kubeflow-by-doing/train:local .` succeeds
 - containerized training writes `model.pt`
 - containerized evaluation writes `metrics.json`
-- the image is available to the GPU-capable local cluster
+- the image is available to the local Minikube cluster
 - a Kubernetes pod can run `kbd --help` from the image
 
 ## References

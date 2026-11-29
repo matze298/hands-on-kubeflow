@@ -13,7 +13,7 @@ infra/stackit/container-registry-secret.yaml
 
 ## Why This Matters
 
-In local kind or k3s, we can load images directly.
+On Minikube, the tutorial builds local images in the node Docker daemon. Run the registry build below with your normal host Docker environment.
 
 In SKE, worker nodes need to pull images from a registry.
 
@@ -226,7 +226,7 @@ You are done when:
 - SKE can pull the training image
 - image pull secret exists if needed
 - pipeline image parameters use registry-hosted image names
-- no cloud manifest depends on local-only image loading
+- cloud workloads use registry-published image references
 
 ## References
 

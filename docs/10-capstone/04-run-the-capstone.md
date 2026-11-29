@@ -30,80 +30,47 @@ uv run mkdocs build --strict
 ## Check Cluster
 
 ```bash
-kubectl get nodes
-kubectl get pods -A
+kubectl --context=kubeflow-by-doing get nodes
+kubectl --context=kubeflow-by-doing get pods -A
 ```
 
 Check namespaces:
 
 ```bash
-kubectl get namespace kubeflow
-kubectl get namespace kubeflow-by-doing
+kubectl --context=kubeflow-by-doing get namespace kubeflow
+kubectl --context=kubeflow-by-doing get namespace kubeflow-by-doing
 ```
 
 Check KFP:
 
 ```bash
-kubectl -n kubeflow get pods
-kubectl -n kubeflow get svc
+kubectl --context=kubeflow-by-doing -n kubeflow get pods
+kubectl --context=kubeflow-by-doing -n kubeflow get svc
 ```
 
 Check object storage secret:
 
 ```bash
-kubectl -n kubeflow-by-doing get secret artifact-store-credentials
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get secret artifact-store-credentials
 ```
 
 The `artifact_bucket` run parameter must match the `KBD_ARTIFACT_BUCKET` value in that secret.
 
 The pipeline uses `artifact_bucket` to construct object URIs, while the container code uses `KBD_ARTIFACT_BUCKET` when uploading files.
 
-## Build Images
+## Build Images in Minikube
 
-CPU training image:
+Build the Chapter 3 training image and the Chapter 5 serving image directly in the node.
 
 ```bash
-docker build -t kubeflow-by-doing/train:local .
+./build_docker.sh cpu
+./build_docker.sh serve
 ```
 
-Serving image:
+For GPU training, also run `./build_docker.sh gpu`. Verify the required tags and disable caching in the KFP run settings before validating a rebuilt image.
 
 ```bash
-docker build -f Dockerfile.serve -t kubeflow-by-doing/serve:local .
-```
-
-Optional GPU image, only for the GPU capstone path:
-
-```bash
-docker build -f Dockerfile.gpu -t kubeflow-by-doing/train-gpu:local .
-```
-
-## Make Images Available to the Cluster
-
-### k3s
-
-```bash
-docker images kubeflow-by-doing/train:local
-docker images kubeflow-by-doing/serve:local
-```
-
-For the optional GPU capstone path:
-
-```bash
-docker images kubeflow-by-doing/train-gpu:local
-```
-
-### kind fallback
-
-```bash
-kind load docker-image kubeflow-by-doing/train:local --name kubeflow-by-doing
-kind load docker-image kubeflow-by-doing/serve:local --name kubeflow-by-doing
-```
-
-For the optional GPU capstone path:
-
-```bash
-kind load docker-image kubeflow-by-doing/train-gpu:local --name kubeflow-by-doing
+minikube -p kubeflow-by-doing image ls | grep -F kubeflow-by-doing/
 ```
 
 ## Ensure Model Server Base Manifests Exist
@@ -113,10 +80,10 @@ The deploy step assumes the model server resources exist.
 Apply Chapter 5 manifests:
 
 ```bash
-kubectl apply -f manifests/model-server/configmap.yaml
-kubectl apply -f manifests/model-server/deployment.yaml
-kubectl apply -f manifests/model-server/service.yaml
-kubectl apply -f manifests/model-server/rbac.yaml
+kubectl --context=kubeflow-by-doing apply -f manifests/model-server/configmap.yaml
+kubectl --context=kubeflow-by-doing apply -f manifests/model-server/deployment.yaml
+kubectl --context=kubeflow-by-doing apply -f manifests/model-server/service.yaml
+kubectl --context=kubeflow-by-doing apply -f manifests/model-server/rbac.yaml
 ```
 
 If the ConfigMap points to an old model, that is fine. The capstone deploy step can update it after promotion.
@@ -130,7 +97,7 @@ uv run python pipelines/capstone_pipeline.py
 ## Open KFP UI
 
 ```bash
-kubectl -n kubeflow port-forward svc/ml-pipeline-ui 8080:80
+kubectl --context=kubeflow-by-doing -n kubeflow port-forward svc/ml-pipeline-ui 8080:80
 ```
 
 Open:
@@ -242,8 +209,8 @@ Check ingest and validation logs.
 Check:
 
 ```bash
-kubectl -n kubeflow-by-doing get secret artifact-store-credentials
-kubectl describe pod -n <namespace> <training-pod>
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get secret artifact-store-credentials
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <training-pod>
 ```
 
 ### Deployment fails
@@ -251,9 +218,9 @@ kubectl describe pod -n <namespace> <training-pod>
 Check RBAC:
 
 ```bash
-kubectl -n kubeflow-by-doing get serviceaccount pipeline-deployer
-kubectl -n kubeflow-by-doing get role model-server-deployer
-kubectl -n kubeflow-by-doing get rolebinding model-server-deployer
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get serviceaccount pipeline-deployer
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get role model-server-deployer
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get rolebinding model-server-deployer
 ```
 
 ### Smoke test fails
@@ -261,8 +228,8 @@ kubectl -n kubeflow-by-doing get rolebinding model-server-deployer
 Check the model server:
 
 ```bash
-kubectl -n kubeflow-by-doing get pods -l app.kubernetes.io/name=model-server
-kubectl -n kubeflow-by-doing logs deployment/model-server -c server
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get pods -l app.kubernetes.io/name=model-server
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs deployment/model-server -c server
 ```
 
 ## Acceptance Criteria

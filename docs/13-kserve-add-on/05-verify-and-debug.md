@@ -132,11 +132,10 @@ ImagePullBackOff
 ErrImagePull
 ```
 
-For local k3s, rebuild the image and confirm Docker can see it:
+Repeat the node build in [Serve the Tutorial Model](04-serve-the-tutorial-model.md), then check the tag.
 
 ```bash
-docker build -f Dockerfile.kserve -t kubeflow-by-doing/kserve:local .
-docker images kubeflow-by-doing/kserve:local
+minikube -p kubeflow-by-doing image ls | grep -F kubeflow-by-doing/kserve:local
 ```
 
 Keep:

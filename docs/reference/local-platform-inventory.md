@@ -2,14 +2,13 @@
 
 Use this page when you want to understand what the tutorial creates in the local Kubernetes environment.
 
-The inventory reflects the default local path: `k3s` for the ML/Kubeflow chapters and `kind` as the starter or CPU fallback path. Cloud chapters replace local Docker images and local MinIO with provider-specific registry and object-storage services.
+The local cluster uses one Minikube profile with optional NVIDIA support. Cloud chapters replace local Docker images and local MinIO with provider-specific registry and object-storage services.
 
 ## Kubernetes Contexts
 
 | Context | Role | Used in |
 |---|---|---|
-| `kind-kubeflow-by-doing` | disposable starter cluster and CPU fallback | Chapter 1 starter path |
-| `k3s-kubeflow` | default local ML/Kubeflow cluster | Chapters 2 onward |
+| `kubeflow-by-doing` | local tutorial profile | Chapter 1 onward |
 
 Check the current context before applying manifests:
 
@@ -24,9 +23,9 @@ kubectl get nodes -o wide
 |---|---|---|
 | `kubeflow-by-doing` | tutorial workloads, training pods, serving, MLflow, app secrets | Chapter 1 |
 | `kubeflow` | standalone Kubeflow Pipelines installation | Chapter 2 |
-| `minio` | local S3-compatible object storage | Chapter 4 |
+| `minio` | application object storage, separate from KFP’s SeaweedFS | Chapter 4 |
 | `flyte` | optional Flyte backend | Chapter 12 |
-| `kserve` | optional KServe controller and serving platform resources | Chapter 14 |
+| `kserve` | optional KServe controller and serving platform resources | Chapter 13 |
 | `kube-system` | core cluster pods and the NVIDIA device plugin add-on | Chapter 1 GPU path |
 
 Inspect local state:
@@ -84,24 +83,16 @@ kubectl -n kubeflow-by-doing get secret artifact-store-credentials
 
 | Image | Purpose | Local cluster path |
 |---|---|---|
-| `kubeflow-by-doing/train:local` | CPU training component image | build in Docker for `k3s`; load into `kind` fallback |
-| `kubeflow-by-doing/train-gpu:local` | GPU training component image | build in Docker for `k3s` |
-| `kubeflow-by-doing/serve:local` | FastAPI serving image | build in Docker for `k3s`; load into `kind` fallback |
-| `kubeflow-by-doing/flyte-cpu:local` | optional Flyte task image | build in Docker for local Kubernetes |
-| `kubeflow-by-doing/kserve:local` | optional KServe custom predictor image | build in Docker for local Kubernetes |
+| `kubeflow-by-doing/train:local` | CPU training component image | build inside the Minikube node |
+| `kubeflow-by-doing/train-gpu:local` | GPU training component image | build inside the Minikube node |
+| `kubeflow-by-doing/serve:local` | FastAPI serving image | build inside the Minikube node |
+| `kubeflow-by-doing/flyte-cpu:local` | optional Flyte task image | build inside the Minikube node |
+| `kubeflow-by-doing/kserve:local` | optional KServe custom predictor image | build inside the Minikube node |
 
-Default k3s image check examples:
-
-```bash
-docker images kubeflow-by-doing/train:local
-docker images kubeflow-by-doing/train-gpu:local
-docker images kubeflow-by-doing/serve:local
-```
-
-Kind fallback example:
+Inspect the node image store after each build.
 
 ```bash
-kind load docker-image kubeflow-by-doing/train:local --name kubeflow-by-doing
+minikube -p kubeflow-by-doing image ls
 ```
 
 ## Local Files and Generated Artifacts

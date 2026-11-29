@@ -25,8 +25,8 @@ pod is Pending
 Inspect pods:
 
 ```bash
-kubectl get pods -A --sort-by=.metadata.creationTimestamp
-kubectl describe pod -n <namespace> <training-pod>
+kubectl --context=kubeflow-by-doing get pods -A --sort-by=.metadata.creationTimestamp
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <training-pod>
 ```
 
 Look for:
@@ -43,7 +43,7 @@ KFP requested a GPU, but Kubernetes cannot find an allocatable GPU.
 
 Fix:
 
-- use the k3s GPU path
+- check the Minikube profile was started with GPU support
 - verify the NVIDIA device plugin is running
 - check node capacity
 - upload the CPU pipeline YAML if you need a CPU fallback run
@@ -60,7 +60,7 @@ ErrImagePull
 Inspect:
 
 ```bash
-kubectl describe pod -n <namespace> <training-pod>
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <training-pod>
 ```
 
 Meaning:
@@ -69,15 +69,12 @@ Meaning:
 Kubernetes cannot access the GPU training image.
 ```
 
-Fix for k3s:
+Build in the Minikube node and verify the resulting tag:
 
 ```bash
-docker images kubeflow-by-doing/train-gpu:local
+./build_docker.sh gpu
+minikube -p kubeflow-by-doing image ls | grep -F 'kubeflow-by-doing/train-gpu:local'
 ```
-
-On `kind`, this failure is expected in the default tutorial flow because the GPU path is not the supported path there. Switch to the CPU fallback run or move to the k3s GPU path before debugging the GPU image itself.
-
-If you have separately configured a GPU-capable `kind` environment, you can still fix the image load the same way as the CPU image path, then rerun the GPU job.
 
 ## Failure Type 3: CUDA Unavailable
 
@@ -96,8 +93,8 @@ The pod started, but PyTorch cannot see CUDA.
 Check:
 
 ```bash
-kubectl logs -n <namespace> <training-pod>
-kubectl describe pod -n <namespace> <training-pod>
+kubectl --context=kubeflow-by-doing logs -n <namespace> <training-pod>
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <training-pod>
 ```
 
 Likely causes:
@@ -136,7 +133,7 @@ grep -n "kubeflow-by-doing/train\\|nvidia.com/gpu" compiled/image_classification
 Then inspect the actual pod:
 
 ```bash
-kubectl describe pod -n <namespace> <training-pod>
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <training-pod>
 ```
 
 ## KFP UI Debugging Flow
@@ -152,8 +149,8 @@ In the KFP UI:
 Then run:
 
 ```bash
-kubectl get pods -A --sort-by=.metadata.creationTimestamp
-kubectl get events -A --sort-by=.lastTimestamp
+kubectl --context=kubeflow-by-doing get pods -A --sort-by=.metadata.creationTimestamp
+kubectl --context=kubeflow-by-doing get events -A --sort-by=.lastTimestamp
 ```
 
 ## Intentional Failure Exercise
@@ -214,7 +211,7 @@ You are done when:
 - [Kubernetes GPU scheduling](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/)
 - [Kubernetes events](https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/)
 - [Kubernetes debugging applications](https://kubernetes.io/docs/tasks/debug/debug-application/)
-- [k3s documentation](https://docs.k3s.io/)
+- [Minikube NVIDIA GPU support](https://minikube.sigs.k8s.io/docs/tutorials/nvidia/)
 - [NVIDIA Kubernetes device plugin](https://github.com/NVIDIA/k8s-device-plugin)
 
 ## Next Step

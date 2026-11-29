@@ -125,7 +125,7 @@ promotion target
 The pipeline itself should not know whether CI runs against:
 
 ```text
-local k3s
+local Minikube
 STACKIT SKE
 generic managed Kubernetes
 ```

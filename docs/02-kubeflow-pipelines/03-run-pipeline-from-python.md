@@ -29,7 +29,7 @@ The UI and API are separate services.
 Port-forward the KFP API service:
 
 ```bash
-kubectl port-forward -n kubeflow svc/ml-pipeline 8888:8888
+kubectl --context=kubeflow-by-doing port-forward -n kubeflow svc/ml-pipeline 8888:8888
 ```
 
 Keep this terminal open.
@@ -106,7 +106,7 @@ The KFP API port-forward is not running.
 Start it:
 
 ```bash
-kubectl port-forward -n kubeflow svc/ml-pipeline 8888:8888
+kubectl --context=kubeflow-by-doing port-forward -n kubeflow svc/ml-pipeline 8888:8888
 ```
 
 ### Import error for `pipelines.hello_pipeline`
@@ -125,8 +125,8 @@ Inspect the KFP UI first.
 Then inspect Kubernetes pods and events:
 
 ```bash
-kubectl get pods -A
-kubectl get events -A --sort-by=.lastTimestamp
+kubectl --context=kubeflow-by-doing get pods -A
+kubectl --context=kubeflow-by-doing get events -A --sort-by=.lastTimestamp
 ```
 
 ## UI vs Python Submission

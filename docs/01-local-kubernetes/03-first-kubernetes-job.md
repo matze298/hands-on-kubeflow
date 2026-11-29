@@ -1,5 +1,12 @@
 # First Kubernetes Job
 
+Select the tutorial context before inspecting workloads in this chapter.
+
+```bash
+kubectl config use-context kubeflow-by-doing
+kubectl config set-context kubeflow-by-doing --namespace=kubeflow-by-doing
+```
+
 In this page, you run your first ML-shaped workload on Kubernetes.
 
 The workload is intentionally tiny. It does not train a real model yet. It exists to establish the basic execution pattern:
@@ -80,7 +87,7 @@ spec: # Desired behavior of the Job controller.
               memory: "256Mi" # Cap memory usage at 256 MiB.
 EOF
 
-kubectl apply -f infra/k8s/hello-ml-job.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/k8s/hello-ml-job.yaml
 ```
 
 ## Watch the Job
@@ -130,8 +137,8 @@ Notice:
 Kubernetes Jobs are immutable in several fields. For tutorial workflows, delete and recreate:
 
 ```bash
-kubectl delete job hello-ml-job
-kubectl apply -f infra/k8s/hello-ml-job.yaml
+kubectl --context=kubeflow-by-doing delete job hello-ml-job
+kubectl --context=kubeflow-by-doing apply -f infra/k8s/hello-ml-job.yaml
 ```
 
 ## Add Environment Variables
@@ -186,7 +193,7 @@ spec:
               memory: "256Mi"
 EOF
 
-kubectl apply -f infra/k8s/parameterized-ml-job.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/k8s/parameterized-ml-job.yaml
 kubectl wait --for=condition=complete job/parameterized-ml-job --timeout=120s
 kubectl logs job/parameterized-ml-job
 ```
@@ -236,8 +243,8 @@ This is why containerizing ML code early matters.
 ## Cleanup
 
 ```bash
-kubectl delete job hello-ml-job --ignore-not-found
-kubectl delete job parameterized-ml-job --ignore-not-found
+kubectl --context=kubeflow-by-doing delete job hello-ml-job --ignore-not-found
+kubectl --context=kubeflow-by-doing delete job parameterized-ml-job --ignore-not-found
 ```
 
 ## What You Learned

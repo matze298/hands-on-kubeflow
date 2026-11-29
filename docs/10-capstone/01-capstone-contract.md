@@ -58,17 +58,7 @@ smoke test passed
 
 The capstone is still local-first.
 
-Default target:
-
-```text
-k3s
-```
-
-Fallback:
-
-```text
-kind CPU path
-```
+The local target is the `kubeflow-by-doing` Minikube profile.
 
 Cloud mapping comes at the end. Do not make the capstone require STACKIT or another cloud provider.
 
@@ -174,7 +164,7 @@ Create `reports/capstone-runbook.md` yourself. It should capture the goal, the f
 
     ## Required Services
 
-    - Kubernetes cluster: k3s preferred, kind fallback
+    - Kubernetes cluster: Minikube with optional NVIDIA GPU support
     - Kubeflow Pipelines
     - object storage: MinIO locally
     - optional MLflow
@@ -226,20 +216,20 @@ uv run mkdocs build --strict
 Check cluster:
 
 ```bash
-kubectl get nodes
-kubectl get pods -A
+kubectl --context=kubeflow-by-doing get nodes
+kubectl --context=kubeflow-by-doing get pods -A
 ```
 
 Check KFP:
 
 ```bash
-kubectl -n kubeflow get pods
+kubectl --context=kubeflow-by-doing -n kubeflow get pods
 ```
 
 Check object storage secret:
 
 ```bash
-kubectl -n kubeflow-by-doing get secret artifact-store-credentials
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get secret artifact-store-credentials
 ```
 
 ## Common Problems

@@ -1,6 +1,6 @@
 # Install KServe
 
-This page installs KServe into the local `k3s` cluster.
+This page installs KServe into the local Minikube cluster.
 
 The install is optional and separate from the core path. Do not add it until the Chapter 5 serving workflow and Chapter 10 capstone are clear.
 
@@ -21,10 +21,10 @@ kserve
 
 ## Prerequisites
 
-Use the `k3s` context:
+Use the Minikube context:
 
 ```bash
-kubectl config use-context k3s-kubeflow
+kubectl config use-context kubeflow-by-doing
 kubectl config current-context
 kubectl get nodes -o wide
 ```
@@ -35,7 +35,7 @@ KServe 0.18 requires Kubernetes 1.32 or newer. Check your server version:
 kubectl version --output=json
 ```
 
-If your local `k3s` version is older than the KServe requirement, stop here and keep the KServe chapter as reading material until you upgrade the local cluster. Do not break the working core tutorial just to force this optional add-on.
+The Chapter 1 server meets KServe’s published minimum. However, the v0.18.0 Standard-mode installer installs cert-manager v1.17.0, whose upstream Kubernetes compatibility range ends at 1.33. On the tutorial’s Kubernetes v1.37.0 profile, use this add-on as a walkthrough. Controller installation, webhook admission and predictions remain unverified on that version. [KServe quickstart](https://kserve.github.io/website/docs/getting-started/quickstart-guide), [cert-manager release matrix](https://cert-manager.io/docs/releases/)
 
 You also need:
 
@@ -78,12 +78,18 @@ That is easier to debug locally than adding Knative serverless behavior at the s
 
 ## Install with the Pinned Quickstart Script
 
-For this optional local chapter, use the pinned KServe quickstart script:
+On a disposable tutorial profile within the documented compatibility range, the v0.18.0 installer provisions cert-manager, KServe, and the default runtimes. The guard below limits this example to Kubernetes 1.32 or 1.33. Review the [release installer](https://github.com/kserve/kserve/releases/download/v0.18.0/kserve-standard-mode-full-install-with-manifests.sh) before running it.
 
 ```bash
 export KSERVE_VERSION=v0.18.0
 
-curl -fsSL "https://github.com/kserve/kserve/releases/download/${KSERVE_VERSION}/kserve-standard-mode-full-install-with-manifests.sh" | bash
+(
+  set -euo pipefail
+  test "$(kubectl config current-context)" = kubeflow-by-doing
+  kubectl --context=kubeflow-by-doing version -o json |
+    python3 -c 'import json,sys; v=json.load(sys.stdin)["serverVersion"]; sys.exit(0 if (v["major"],v["minor"]) in {("1","32"),("1","33")} else "Server outside the documented compatibility range")'
+  curl -fsSL "https://github.com/kserve/kserve/releases/download/${KSERVE_VERSION}/kserve-standard-mode-full-install-with-manifests.sh" | bash
+)
 ```
 
 This is a local tutorial shortcut. For a shared or production cluster, use the KServe administrator guide and review every dependency explicitly before applying it.
@@ -136,7 +142,7 @@ Add a short note to `infra/kserve/README.md` after installation:
 
 - KServe: v0.18.0
 - mode: Standard
-- cluster: k3s
+- cluster: Minikube
 ```
 
 This makes later debugging easier when the KServe docs or chart defaults change.
@@ -149,7 +155,7 @@ KServe may install CRDs but fail to run controllers or webhooks correctly if the
 
 Fix:
 
-- upgrade `k3s`, or
+- check the Kubernetes server version selected in Chapter 1, or
 - skip this optional chapter on the current machine.
 
 ### Webhook pods are not ready

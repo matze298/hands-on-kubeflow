@@ -44,14 +44,14 @@ Stop any local `kubectl port-forward` processes.
 ## 2. Delete Tutorial Workloads
 
 ```bash
-kubectl delete pod stackit-gpu-check -n kubeflow-by-doing --ignore-not-found
+kubectl --kubeconfig="$PWD/.kube/stackit-kubeconfig.yaml" delete pod stackit-gpu-check -n kubeflow-by-doing --ignore-not-found
 ```
 
 ## 3. Delete Tutorial Namespaces
 
 ```bash
-kubectl delete namespace kubeflow-by-doing --ignore-not-found
-kubectl delete namespace kubeflow --ignore-not-found
+kubectl --kubeconfig="$PWD/.kube/stackit-kubeconfig.yaml" delete namespace kubeflow-by-doing --ignore-not-found
+kubectl --kubeconfig="$PWD/.kube/stackit-kubeconfig.yaml" delete namespace kubeflow --ignore-not-found
 ```
 
 ## 4. Scale Down or Delete GPU Node Pool
@@ -113,8 +113,8 @@ Check that no tutorial resources remain:
 If the cluster is still available:
 
 ```bash
-kubectl delete namespace kubeflow-by-doing --ignore-not-found
-kubectl delete namespace kubeflow --ignore-not-found
+kubectl --kubeconfig="$PWD/.kube/stackit-kubeconfig.yaml" delete namespace kubeflow-by-doing --ignore-not-found
+kubectl --kubeconfig="$PWD/.kube/stackit-kubeconfig.yaml" delete namespace kubeflow --ignore-not-found
 ```
 
 Check remaining resources:

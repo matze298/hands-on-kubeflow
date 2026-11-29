@@ -212,7 +212,7 @@ That way the component fails clearly if CUDA is not available.
 Run the GPU pipeline, then inspect the training pod:
 
 ```bash
-kubectl describe pod -n <namespace> <training-pod>
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <training-pod>
 ```
 
 Look for:
@@ -228,7 +228,7 @@ Check that the task uses the GPU image and that the node advertises GPU capacity
 
 ```bash
 grep -n "train-gpu:local\\|nvidia.com/gpu" compiled/image_classification_gpu_pipeline.yaml
-kubectl describe nodes | grep -A5 -B5 "nvidia.com/gpu"
+kubectl --context=kubeflow-by-doing describe nodes | grep -A5 -B5 "nvidia.com/gpu"
 ```
 
 ## Acceptance Criteria

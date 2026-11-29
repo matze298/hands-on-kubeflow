@@ -143,16 +143,17 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 CMD ["uv", "run", "python", "-m", "kubeflow_by_doing.kserve_model", "--model_name=tutorial-image-classifier", "--http_port=8080"]
 ```
 
-Build:
+Build the predictor in the profile’s Docker daemon from Bash, then verify the node has the tag.
 
 ```bash
-docker build -f Dockerfile.kserve -t kubeflow-by-doing/kserve:local .
-```
-
-Because the tutorial k3s cluster uses the host Docker runtime, the image is available to local pods after the build. Confirm it exists:
-
-```bash
-docker images kubeflow-by-doing/kserve:local
+(
+  set -eu
+  node_env=$(minikube -p kubeflow-by-doing docker-env --shell bash)
+  eval "$node_env"
+  test "${MINIKUBE_ACTIVE_DOCKERD:-}" = kubeflow-by-doing
+  docker build -f Dockerfile.kserve -t kubeflow-by-doing/kserve:local .
+)
+minikube -p kubeflow-by-doing image ls | grep -F kubeflow-by-doing/kserve:local
 ```
 
 ## Prepare a Model Artifact
@@ -229,7 +230,7 @@ KServe's storage initializer uses `STORAGE_URI` with custom predictors. It downl
 Apply:
 
 ```bash
-kubectl apply -f infra/kserve/tutorial-model.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/kserve/tutorial-model.yaml
 ```
 
 ## Watch the Predictor

@@ -104,7 +104,7 @@ Python DSL code became a portable pipeline specification.
 Start port forwarding if it is not already running:
 
 ```bash
-kubectl port-forward -n kubeflow svc/ml-pipeline-ui 8080:80
+kubectl --context=kubeflow-by-doing port-forward -n kubeflow svc/ml-pipeline-ui 8080:80
 ```
 
 Open:
@@ -177,7 +177,7 @@ ls -lh compiled/hello_pipeline.yaml
 Check that KFP is running:
 
 ```bash
-kubectl get pods -n kubeflow
+kubectl --context=kubeflow-by-doing get pods -n kubeflow
 ```
 
 ### The run fails
@@ -187,8 +187,8 @@ Open the failed step in the KFP UI and inspect logs.
 Then check Kubernetes:
 
 ```bash
-kubectl get pods -n kubeflow
-kubectl get pods -A | grep hello || true
+kubectl --context=kubeflow-by-doing get pods -n kubeflow
+kubectl --context=kubeflow-by-doing get pods -A | grep hello || true
 ```
 
 Depending on the KFP backend and namespace setup, pipeline step pods may appear in a workflow namespace or the KFP namespace.
