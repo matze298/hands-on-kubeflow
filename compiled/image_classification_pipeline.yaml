@@ -165,6 +165,7 @@ deploymentSpec:
         command:
         - uv
         - run
+        - --no-sync
         - kbd
         image: kubeflow-by-doing/train:local
     exec-promote-model:
@@ -264,6 +265,7 @@ deploymentSpec:
         command:
         - uv
         - run
+        - --no-sync
         - kbd
         image: kubeflow-by-doing/train:local
 pipelineInfo:

@@ -21,7 +21,7 @@ def evaluate_model(  # noqa: PLR0913, PLR0917
     """
     return ContainerSpec(
         image="kubeflow-by-doing/train:local",
-        command=["uv", "run", "kbd"],
+        command=["uv", "run", "--no-sync", "kbd"],
         args=[  # ty: ignore[invalid-argument-type]
             "evaluate-model",
             "--model-dir",
