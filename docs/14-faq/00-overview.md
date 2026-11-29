@@ -84,7 +84,7 @@ minikube -p kubeflow-by-doing stop
 Deleting the profile removes its workloads, PVC data and node-local images. If you intentionally want a fresh tutorial cluster, export any data you need and then delete only the named profile.
 
 ```bash
-minikube -p kubeflow-by-doing delete
+bash scripts/teardown-tutorial.sh
 ```
 
-Recreate it with the Chapter 1 instructions and reinstall the services needed for your chapter.
+The script asks you to type `kubeflow-by-doing` before it deletes anything. It removes the entire named profile, including standalone Kubeflow Pipelines, tutorial workloads, MinIO, PVC data, and node-local images. It does not remove Minikube's global configuration or other profiles. Recreate the environment with the Chapter 1 instructions and reinstall the services needed for your chapter.
