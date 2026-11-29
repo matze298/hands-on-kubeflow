@@ -24,8 +24,8 @@ cleanup plan
 
 | Capstone concern | Local | STACKIT |
 |---|---|---|
-| Kubernetes | k3s / kind | SKE |
-| Images | local loading | container registry |
+| Kubernetes | Minikube | SKE |
+| Images | node-local Docker builds | container registry |
 | Object storage | MinIO | STACKIT Object Storage |
 | KFP | local install | SKE install |
 | MLflow | local in-cluster | SKE in-cluster or managed alternative |
@@ -130,19 +130,19 @@ different image parameters
 Before running capstone in a cloud provider:
 
 ```bash
-kubectl cluster-info
-kubectl get nodes -o wide
-kubectl get namespace kubeflow
-kubectl get namespace kubeflow-by-doing
-kubectl -n kubeflow-by-doing get secret artifact-store-credentials
+kubectl --context=kubeflow-by-doing cluster-info
+kubectl --context=kubeflow-by-doing get nodes -o wide
+kubectl --context=kubeflow-by-doing get namespace kubeflow
+kubectl --context=kubeflow-by-doing get namespace kubeflow-by-doing
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get secret artifact-store-credentials
 ```
 
 Check image pull:
 
 ```bash
-kubectl apply -f infra/cloud/checks/image-pull-check.generated.yaml
-kubectl -n kubeflow-by-doing logs pod/image-pull-check
-kubectl -n kubeflow-by-doing delete pod image-pull-check --ignore-not-found
+kubectl --context=kubeflow-by-doing apply -f infra/cloud/checks/image-pull-check.generated.yaml
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs pod/image-pull-check
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing delete pod image-pull-check --ignore-not-found
 ```
 
 Check object storage:

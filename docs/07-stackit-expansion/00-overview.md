@@ -5,7 +5,7 @@ Chapter 7 moves the local workflow to STACKIT.
 The local core path taught the concepts:
 
 ```text
-local Kubernetes / k3s
+local Kubernetes / Minikube
   ↓
 Kubeflow Pipelines
   ↓
@@ -64,8 +64,8 @@ It is a change in infrastructure boundaries:
 
 | Local | STACKIT |
 |---|---|
-| k3s / kind | STACKIT Kubernetes Engine |
-| local Docker or `kind` image distribution | container registry |
+| Minikube | STACKIT Kubernetes Engine |
+| Minikube node Docker daemon | container registry |
 | MinIO | STACKIT Object Storage |
 | local GPU | GPU node pool |
 | port-forward only | port-forward first, ingress/load balancer later |
@@ -123,8 +123,7 @@ Those are later expansion topics.
 For this repo:
 
 ```text
-k3s = default local ML/Kubeflow platform
-kind      = fallback and starter path
+Minikube  = local Kubernetes and Kubeflow platform
 SKE       = cloud expansion path
 ```
 

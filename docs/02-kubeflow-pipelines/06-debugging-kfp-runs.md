@@ -95,7 +95,7 @@ RuntimeError: simulated KFP component failure
 List recent pods across namespaces:
 
 ```bash
-kubectl get pods -A --sort-by=.metadata.creationTimestamp
+kubectl --context=kubeflow-by-doing get pods -A --sort-by=.metadata.creationTimestamp
 ```
 
 Depending on your KFP installation, step pods may run in the `kubeflow` namespace or another workflow namespace.
@@ -110,7 +110,7 @@ failing-step
 You can also inspect recent events:
 
 ```bash
-kubectl get events -A --sort-by=.lastTimestamp
+kubectl --context=kubeflow-by-doing get events -A --sort-by=.lastTimestamp
 ```
 
 ## Inspect Logs from Kubernetes
@@ -118,26 +118,26 @@ kubectl get events -A --sort-by=.lastTimestamp
 Once you find the pod:
 
 ```bash
-kubectl logs -n <namespace> <pod-name>
+kubectl --context=kubeflow-by-doing logs -n <namespace> <pod-name>
 ```
 
 For multi-container pods, list containers:
 
 ```bash
-kubectl get pod -n <namespace> <pod-name> -o jsonpath='{.spec.containers[*].name}'
+kubectl --context=kubeflow-by-doing get pod -n <namespace> <pod-name> -o jsonpath='{.spec.containers[*].name}'
 echo
 ```
 
 Then choose a container:
 
 ```bash
-kubectl logs -n <namespace> <pod-name> -c <container-name>
+kubectl --context=kubeflow-by-doing logs -n <namespace> <pod-name> -c <container-name>
 ```
 
 ## Describe the Pod
 
 ```bash
-kubectl describe pod -n <namespace> <pod-name>
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <pod-name>
 ```
 
 Look for:
@@ -162,7 +162,7 @@ Symptoms:
 Debug:
 
 ```bash
-kubectl logs -n <namespace> <pod-name>
+kubectl --context=kubeflow-by-doing logs -n <namespace> <pod-name>
 ```
 
 ### Image cannot be pulled
@@ -177,7 +177,7 @@ ErrImagePull
 Debug:
 
 ```bash
-kubectl describe pod -n <namespace> <pod-name>
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <pod-name>
 ```
 
 Typical causes:
@@ -228,8 +228,8 @@ Pending
 Debug:
 
 ```bash
-kubectl describe pod -n <namespace> <pod-name>
-kubectl get events -A --sort-by=.lastTimestamp
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <pod-name>
+kubectl --context=kubeflow-by-doing get events -A --sort-by=.lastTimestamp
 ```
 
 Typical causes:
@@ -258,10 +258,10 @@ When a KFP run fails:
 Useful commands:
 
 ```bash
-kubectl get pods -A --sort-by=.metadata.creationTimestamp
-kubectl get events -A --sort-by=.lastTimestamp
-kubectl describe pod -n <namespace> <pod-name>
-kubectl logs -n <namespace> <pod-name>
+kubectl --context=kubeflow-by-doing get pods -A --sort-by=.metadata.creationTimestamp
+kubectl --context=kubeflow-by-doing get events -A --sort-by=.lastTimestamp
+kubectl --context=kubeflow-by-doing describe pod -n <namespace> <pod-name>
+kubectl --context=kubeflow-by-doing logs -n <namespace> <pod-name>
 ```
 
 ## Cleanup

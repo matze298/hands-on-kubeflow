@@ -1,181 +1,27 @@
 # GPU Smoke Test
 
-This page verifies that GPU workloads are possible from containers and, on the default GPU-capable local cluster path, from local Kubernetes.
-
-The tutorial targets a Linux or WSL2 Linux development machine with an NVIDIA GPU.
+Run these checks on a GPU-enabled profile. CPU-only readers can continue to [Kubeflow Pipelines](../02-kubeflow-pipelines/00-overview.md).
 
 ## What You Will Build
 
-You will run two smoke tests:
-
-1. GPU visibility inside a Docker container
-2. GPU visibility inside a Kubernetes pod
-
-The first test is required for GPU readiness.
-
-The second test depends on your local Kubernetes backend. In this tutorial, the `kind` cluster is the CPU-safe starter baseline and `k3s` with Docker runtime on WSL2 is the GPU-capable path for Kubernetes GPU scheduling.
+You will verify GPU access at the host, container, and Kubernetes layers, then run a small PyTorch CUDA calculation.
 
 ## Why This Matters
 
-ML engineers often test code directly on the host GPU:
+A visible GPU on the host does not by itself prove that a Kubernetes workload can request and use it. These checks follow the device through each layer and exercise an actual tensor operation.
 
-```bash
-python train.py
-```
+## Verify the host and node
 
-Kubeflow will not run your code that way.
-
-Kubeflow runs a container inside Kubernetes. For GPU training to work, the GPU must be visible at multiple layers:
-
-```text
-host NVIDIA driver
-  ↓
-container runtime GPU support
-  ↓
-Kubernetes device plugin
-  ↓
-pod resource request
-  ↓
-PyTorch sees CUDA
-```
-
-If any layer is broken, the training component may fail or silently fall back to CPU.
-
-That layered check is useful because it tells you where to fix the problem instead of guessing.
-
-## Step 1: Host GPU Check
-
-Run:
+Run the first two commands in a normal host shell. Then check the plugin and node allocatable count from [Create a Local Kubernetes Cluster](02-create-local-cluster.md#verify-gpu-scheduling-capacity). Proceed when the container prints your GPU and Kubernetes reports a positive count.
 
 ```bash
 nvidia-smi
+docker run --rm --device=nvidia.com/gpu=all nvidia/cuda:12.6.0-base-ubuntu24.04 nvidia-smi
 ```
 
-Expected result:
+## Request a GPU from a pod
 
-```text
-NVIDIA-SMI ...
-GPU Name ...
-```
-
-If this fails, fix the host or WSL2 NVIDIA setup first.
-
-## Step 2: Container GPU Check
-
-Run:
-
-```bash
-docker run --rm --gpus all nvidia/cuda:12.6.0-base-ubuntu24.04 nvidia-smi
-```
-
-Expected result:
-
-```text
-NVIDIA-SMI ...
-```
-
-If this fails, fix NVIDIA Container Toolkit or Docker Desktop WSL2 integration.
-
-## Step 3: PyTorch CUDA Container Check
-
-Run:
-
-```bash
-docker run --rm -i --gpus all pytorch/pytorch:2.7.1-cuda12.6-cudnn9-runtime python - <<'PY'
-import torch
-
-print(f"torch={torch.__version__}")
-print(f"cuda_available={torch.cuda.is_available()}")
-
-if torch.cuda.is_available():
-    print(f"device_count={torch.cuda.device_count()}")
-    print(f"device_name={torch.cuda.get_device_name(0)}")
-PY
-```
-
-The `-i` flag keeps standard input attached so `python -` can read the heredoc content inside the container.
-
-Expected result:
-
-```text
-cuda_available=True
-```
-
-## Step 4: Switch to the GPU-Capable Local Cluster
-
-Before continuing, make sure you are on the GPU-capable `k3s` context from the cluster setup chapter:
-
-```bash
-kubectl config current-context
-```
-
-Expected:
-
-```text
-k3s-kubeflow
-```
-
-If this still points at `kind-kubeflow-by-doing`, switch now:
-
-```bash
-kubectl config use-context k3s-kubeflow
-kubectl create namespace kubeflow-by-doing --dry-run=client -o yaml | kubectl apply -f -
-kubectl config set-context --current --namespace=kubeflow-by-doing
-```
-
-Check:
-
-```bash
-kubectl get pods -A | grep -i nvidia
-```
-
-## Step 5: Check Node GPU Capacity
-
-Run:
-
-```bash
-kubectl describe nodes | grep -A5 -B5 "nvidia.com/gpu" || true
-```
-
-If GPU capacity is exposed, you should see something like:
-
-```text
-nvidia.com/gpu: 1
-```
-
-If you do not see any output, the GPU-capable local cluster path is not successfully exposing the GPU on your node.
-
-Treat this as a hard gate:
-
-- if `nvidia.com/gpu` appears, continue with Steps 6 and 7
-- if `nvidia.com/gpu` does not appear, do not expect Kubernetes GPU pods or Kubeflow GPU jobs to work yet
-
-The next two pod-based steps depend on `nvidia.com/gpu` being visible on the node first.
-
-### If `nvidia.com/gpu` Does Not Appear
-
-The GPU-capable `k3s` cluster is not ready yet. Before debugging pod specs, re-check the cluster setup itself:
-
-```bash
-kubectl get pods -n kube-system
-kubectl get pods -A | grep -i nvidia || true
-kubectl get nodes -o json | rg "nvidia.com/gpu"
-```
-
-If that still shows nothing:
-
-- verify that `nvidia-smi` works on the host
-- verify that `docker run --rm --gpus all nvidia/cuda:12.6.0-base-ubuntu24.04 nvidia-smi` works
-- verify that `sudo k3s kubectl get nodes` succeeds
-- verify that the NVIDIA device plugin is running in `kube-system`
-- rerun `bash infra/k3s/deploy_cluster.sh`
-- if the `k3s` GPU path still cannot expose GPUs on this machine, stop the Kubernetes GPU path instead of continuing to debug pod specs
-
-Only continue once `kubectl describe nodes | grep -A5 -B5 "nvidia.com/gpu"` shows GPU capacity.
-
-## Step 6: Run a GPU Pod
-
-Create a GPU pod:
+Save the following two manifests in the repository. Each requests a whole GPU through its resource limit. Kubernetes uses that limit as the request when the GPU request is omitted. Run the pods **one at a time** so this works with a single GPU.
 
 ```bash
 mkdir -p infra/k8s
@@ -200,29 +46,22 @@ spec:
           memory: "256Mi"
           nvidia.com/gpu: 1
 EOF
-
-kubectl apply -f infra/k8s/gpu-smoke-test.yaml
 ```
-
-Watch:
 
 ```bash
-kubectl get pod gpu-smoke-test -w
+(
+  set -eu
+  ctx=kubeflow-by-doing
+  kubectl --context="$ctx" apply -f infra/k8s/gpu-smoke-test.yaml
+  kubectl --context="$ctx" -n "$ctx" wait --for=jsonpath='{.status.phase}'=Succeeded pod/gpu-smoke-test --timeout=600s
+  kubectl --context="$ctx" -n "$ctx" logs pod/gpu-smoke-test
+  kubectl --context="$ctx" -n "$ctx" delete pod/gpu-smoke-test
+)
 ```
 
-When it completes:
+## Perform a CUDA calculation
 
-```bash
-kubectl logs gpu-smoke-test
-```
-
-Expected result:
-
-```text
-NVIDIA-SMI ...
-```
-
-## Step 7: Run a PyTorch CUDA Pod
+This diagnostic uses its own published PyTorch image. Chapter 6 builds the application image with the repository's locked dependencies. The diagnostic requires CUDA, multiplies two matrices on the GPU, waits for completion, and checks the result before reporting the device.
 
 ```bash
 cat > infra/k8s/pytorch-gpu-smoke-test.yaml <<'EOF'
@@ -241,135 +80,88 @@ spec:
         - -c
         - |
           import torch
-          print(f"torch={torch.__version__}")
-          print(f"cuda_available={torch.cuda.is_available()}")
-          if torch.cuda.is_available():
-              print(f"device_count={torch.cuda.device_count()}")
-              print(f"device_name={torch.cuda.get_device_name(0)}")
+
+          if not torch.cuda.is_available():
+              raise RuntimeError("CUDA unavailable")
+          matrix = torch.ones((32, 32), device="cuda")
+          product = matrix @ matrix
+          torch.cuda.synchronize()
+          if not (product == 32).all().item():
+              raise RuntimeError("Unexpected CUDA matrix product")
+          print(f"torch={torch.__version__} device={product.device} gpu={torch.cuda.get_device_name(0)}")
       resources:
         requests:
           cpu: "100m"
-          memory: "128Mi"
+          memory: "512Mi"
         limits:
-          cpu: "500m"
-          memory: "256Mi"
+          cpu: "1"
+          memory: "2Gi"
           nvidia.com/gpu: 1
 EOF
-
-kubectl apply -f infra/k8s/pytorch-gpu-smoke-test.yaml
 ```
-
-Inspect logs:
 
 ```bash
-kubectl logs pytorch-gpu-smoke-test
+(
+  set -eu
+  ctx=kubeflow-by-doing
+  kubectl --context="$ctx" apply -f infra/k8s/pytorch-gpu-smoke-test.yaml
+  kubectl --context="$ctx" -n "$ctx" wait --for=jsonpath='{.status.phase}'=Succeeded pod/pytorch-gpu-smoke-test --timeout=600s
+  kubectl --context="$ctx" -n "$ctx" logs pod/pytorch-gpu-smoke-test
+  kubectl --context="$ctx" -n "$ctx" delete pod/pytorch-gpu-smoke-test
+)
 ```
 
-Expected output:
+The first pod prints the NVIDIA device table. The second should finish in phase `Succeeded` and log `device=cuda:0` and the GPU name.
 
-```text
-cuda_available=True
+## Diagnose a failed check
+
+If a pod stays pending, inspect its events for insufficient GPU or memory, and check for other workloads holding the GPU. Image pulls can also take several minutes on the first run. A failed container leaves the pod available for log inspection. Substitute the name of the failing pod below.
+
+```bash
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing describe pod pytorch-gpu-smoke-test
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs pod/pytorch-gpu-smoke-test
+kubectl --context=kubeflow-by-doing -n kube-system logs daemonset/nvidia-device-plugin-daemonset --tail=80
 ```
+
+After resolving a failure, delete the named diagnostic pod and rerun its block to start a fresh calculation.
 
 ## Common Problems
 
-### Docker sees the GPU, Kubernetes does not
+### Docker can see the GPU but Kubernetes cannot
 
-This means container-level GPU support works, but the k3s NVIDIA device plugin path is missing or not healthy.
-
-Check:
+Confirm the device plugin is running and inspect the node:
 
 ```bash
-kubectl -n kube-system get pods
-kubectl get pods -A | grep -i nvidia || true
-kubectl describe nodes | grep nvidia.com/gpu
+kubectl --context=kubeflow-by-doing -n kube-system get daemonset
+kubectl --context=kubeflow-by-doing -n kube-system logs daemonset/nvidia-device-plugin-daemonset --tail=120
+kubectl --context=kubeflow-by-doing describe node kubeflow-by-doing
 ```
 
-If `kubectl describe nodes | grep nvidia.com/gpu` shows nothing, Kubernetes is not advertising a GPU resource. In that state, the pod examples in Steps 6 and 7 are expected to stay pending or fail scheduling.
+If the node has no nvidia.com/gpu allocatable resource, inspect the plugin and Minikube startup configuration before retrying a pod.
 
-If the NVIDIA device plugin logs an initialization or runtime mismatch, the node runtime itself is the problem. Recreate or fix the `k3s` GPU setup before spending more time on pod specs.
-If the NVIDIA device plugin pod is crashing, fix the `k3s` GPU setup before spending more time on pod specs.
+### A GPU pod stays Pending
 
-### GPU pod stays `Pending`
-
-Describe it:
+Describe the pod and inspect events:
 
 ```bash
-kubectl describe pod gpu-smoke-test
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing describe pod gpu-smoke-test
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get events --sort-by=.lastTimestamp
 ```
 
-Look for:
+An Insufficient nvidia.com/gpu event means no device is available or another pod already holds the single GPU. The first image pull can take several minutes.
 
-```text
-Insufficient nvidia.com/gpu
-```
+### PyTorch reports that CUDA is unavailable
 
-This usually means the node does not advertise GPU capacity.
-
-### PyTorch says `cuda_available=False`
-
-Possible causes:
-
-- wrong PyTorch image
-- CUDA/runtime mismatch
-- GPU was not requested in pod resources
-- Kubernetes did not assign a GPU
-- NVIDIA runtime is not configured correctly
-
-### WSL2 host works but Docker fails
-
-Check:
-
-- WSL2 GPU support
-- Docker Desktop version
-- WSL2 integration
-- NVIDIA Container Toolkit
-- Docker restart after install
-
-## Cleanup
-
-```bash
-kubectl delete pod gpu-smoke-test --ignore-not-found
-kubectl delete pod pytorch-gpu-smoke-test --ignore-not-found
-```
-
-Keep the GPU addon installed if the GPU tests worked and you plan to continue with GPU workloads.
-
-If you are continuing through the tutorial, leave the cluster in the state that best matches your next chapter. This page is a smoke test, not a permanent cluster change.
-
-To reset the GPU-specific cluster state:
-
-```bash
-sudo k3s-uninstall.sh
-curl -sfL https://get.k3s.io | sudo env INSTALL_K3S_EXEC="--docker --write-kubeconfig-mode 644" sh -
-bash infra/k3s/deploy_cluster.sh
-```
-
-## What You Learned
-
-You verified the GPU path from host to container and, where supported, from Kubernetes pod to PyTorch.
-
-This is the foundation for GPU-enabled Kubeflow training components later.
-
-## References
-
-- [NVIDIA Container Toolkit installation guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
-- [CUDA on WSL user guide](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
-- [k3s documentation](https://docs.k3s.io/)
-- [NVIDIA Kubernetes device plugin](https://github.com/NVIDIA/k8s-device-plugin)
-- [Kubernetes device plugins](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/)
-- [Kubernetes GPU scheduling](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/)
+The diagnostic pod fails closed when torch.cuda.is_available() is false. Check the image, GPU resource limit, node allocatable count, and pod events. A successful host nvidia-smi command does not prove the Kubernetes calculation passed.
 
 ## Acceptance Criteria
 
-You are done when:
+The GPU path is ready when the host CDI command succeeds, Kubernetes reports an allocatable GPU, and the PyTorch pod completes its calculation.
 
-- `nvidia-smi` works on the host
-- `docker run --gpus all ... nvidia-smi` works
-- a PyTorch CUDA container reports `cuda_available=True`
-- either a Kubernetes GPU pod succeeds on the k3s GPU path, or you have explicitly deferred the Kubernetes GPU path for this machine
-- you understand that Kubeflow GPU training depends on Kubernetes GPU scheduling, not only PyTorch CUDA support
+## What You Learned
 
-## Next Step
+You checked GPU visibility from the host Docker daemon through CDI, confirmed Kubernetes GPU allocation, and ran a CUDA tensor calculation in a pod.
 
-Continue with Chapter 2: Kubeflow Pipelines.
+This verifies the GPU path used by later GPU-enabled Kubeflow training components.
+
+Continue with [Kubeflow Pipelines](../02-kubeflow-pipelines/00-overview.md).

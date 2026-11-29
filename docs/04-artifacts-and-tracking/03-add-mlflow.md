@@ -33,7 +33,7 @@ experiment name
 
 Kubeflow gives workflow-level visibility. MLflow gives experiment-level visibility familiar to many ML engineers.
 
-This chapter assumes the default `k3s` local Kubernetes path from here on. If you are still on the starter `kind` cluster, switch before continuing so the MLflow service and secret wiring match the rest of the tutorial.
+Use the Minikube profile from Chapter 1 for MLflow and the application storage secret.
 
 ## Add MLflow Dependency
 
@@ -105,8 +105,8 @@ Apply:
 
 ```bash
 mkdir -p infra/mlflow
-kubectl apply -f infra/mlflow/deployment.yaml
-kubectl -n kubeflow-by-doing rollout status deployment/mlflow --timeout=120s
+kubectl --context=kubeflow-by-doing apply -f infra/mlflow/deployment.yaml
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing rollout status deployment/mlflow --timeout=120s
 ```
 
 ## Create the MLflow Service
@@ -134,7 +134,7 @@ spec:
 Apply:
 
 ```bash
-kubectl apply -f infra/mlflow/service.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/mlflow/service.yaml
 ```
 
 ## Access the MLflow UI
@@ -142,7 +142,7 @@ kubectl apply -f infra/mlflow/service.yaml
 Port-forward:
 
 ```bash
-kubectl -n kubeflow-by-doing port-forward svc/mlflow 5000:5000
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing port-forward svc/mlflow 5000:5000
 ```
 
 Open:
@@ -169,7 +169,7 @@ Update `infra/minio/app-secret.yaml` to include:
 Apply again:
 
 ```bash
-kubectl apply -f infra/minio/app-secret.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/minio/app-secret.yaml
 ```
 
 For local shell testing:
@@ -329,8 +329,8 @@ Pass them into `train` and `evaluate`.
 Make sure port forwarding is running:
 
 ```bash
-kubectl -n kubeflow-by-doing port-forward svc/mlflow 5000:5000
-kubectl -n minio port-forward svc/minio 9000:9000
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing port-forward svc/mlflow 5000:5000
+kubectl --context=kubeflow-by-doing -n minio port-forward svc/minio 9000:9000
 ```
 
 Set environment variables:
@@ -405,7 +405,7 @@ MLflow needs S3 credentials and endpoint information.
 Inspect logs:
 
 ```bash
-kubectl -n kubeflow-by-doing logs deployment/mlflow
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs deployment/mlflow
 ```
 
 ### Runs log locally instead of to the tracking server
@@ -419,8 +419,8 @@ echo "$MLFLOW_TRACKING_URI"
 ## Cleanup
 
 ```bash
-kubectl delete -f infra/mlflow/service.yaml --ignore-not-found
-kubectl delete -f infra/mlflow/deployment.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/mlflow/service.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/mlflow/deployment.yaml --ignore-not-found
 ```
 
 This removes local MLflow metadata stored in the pod volume.

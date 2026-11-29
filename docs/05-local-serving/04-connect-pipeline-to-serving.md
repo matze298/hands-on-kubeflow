@@ -116,7 +116,7 @@ roleRef:
 Apply:
 
 ```bash
-kubectl apply -f manifests/model-server/rbac.yaml
+kubectl --context=kubeflow-by-doing apply -f manifests/model-server/rbac.yaml
 ```
 
 ## Add `deploy_model.py`
@@ -297,14 +297,14 @@ The exact parameter list depends on your final pipeline implementation.
 ## Watch the Deployment
 
 ```bash
-kubectl -n kubeflow-by-doing rollout status deployment/model-server --timeout=120s
-kubectl -n kubeflow-by-doing get pods -l app.kubernetes.io/name=model-server
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing rollout status deployment/model-server --timeout=120s
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get pods -l app.kubernetes.io/name=model-server
 ```
 
 ## Smoke Test Manually
 
 ```bash
-kubectl -n kubeflow-by-doing port-forward svc/model-server 8000:8000
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing port-forward svc/model-server 8000:8000
 uv run kbd-client predict --endpoint http://localhost:8000/predict --image-size 16
 ```
 

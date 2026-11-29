@@ -1,6 +1,6 @@
 # Install Local Object Storage
 
-This page installs MinIO as local S3-compatible object storage in Kubernetes.
+Install MinIO in the Minikube cluster as the application’s S3-compatible object store. KFP’s internal SeaweedFS service continues to store workflow artifacts independently.
 
 ## What You Will Build
 
@@ -56,7 +56,7 @@ Apply:
 
 ```bash
 mkdir -p infra/minio
-kubectl apply -f infra/minio/namespace.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/minio/namespace.yaml
 ```
 
 ## Create MinIO Credentials
@@ -82,7 +82,7 @@ stringData:
 Apply:
 
 ```bash
-kubectl apply -f infra/minio/secret.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/minio/secret.yaml
 ```
 
 ## Create Persistent Storage
@@ -106,7 +106,7 @@ spec:
 Apply:
 
 ```bash
-kubectl apply -f infra/minio/pvc.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/minio/pvc.yaml
 ```
 
 ## Create the MinIO Deployment
@@ -166,8 +166,8 @@ spec:
 Apply:
 
 ```bash
-kubectl apply -f infra/minio/deployment.yaml
-kubectl -n minio rollout status deployment/minio --timeout=120s
+kubectl --context=kubeflow-by-doing apply -f infra/minio/deployment.yaml
+kubectl --context=kubeflow-by-doing -n minio rollout status deployment/minio --timeout=120s
 ```
 
 ## Create Services
@@ -198,15 +198,15 @@ spec:
 Apply:
 
 ```bash
-kubectl apply -f infra/minio/service.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/minio/service.yaml
 ```
 
 ## Verify MinIO
 
 ```bash
-kubectl -n minio get pods
-kubectl -n minio get svc
-kubectl -n minio logs deployment/minio
+kubectl --context=kubeflow-by-doing -n minio get pods
+kubectl --context=kubeflow-by-doing -n minio get svc
+kubectl --context=kubeflow-by-doing -n minio logs deployment/minio
 ```
 
 ## Access the MinIO Console
@@ -214,7 +214,7 @@ kubectl -n minio logs deployment/minio
 Port-forward the console:
 
 ```bash
-kubectl -n minio port-forward svc/minio 9001:9001
+kubectl --context=kubeflow-by-doing -n minio port-forward svc/minio 9001:9001
 ```
 
 Open:
@@ -235,7 +235,7 @@ Password: minioadmin123
 In a second terminal:
 
 ```bash
-kubectl -n minio port-forward svc/minio 9000:9000
+kubectl --context=kubeflow-by-doing -n minio port-forward svc/minio 9000:9000
 ```
 
 The local S3 endpoint is:
@@ -309,8 +309,8 @@ stringData:
 Apply:
 
 ```bash
-kubectl apply -f infra/minio/app-secret.yaml
-kubectl -n kubeflow-by-doing get secret artifact-store-credentials
+kubectl --context=kubeflow-by-doing apply -f infra/minio/app-secret.yaml
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get secret artifact-store-credentials
 ```
 
 ## Common Problems
@@ -322,7 +322,7 @@ The console uses port `9001`. The S3 API uses port `9000`.
 Make sure this is running:
 
 ```bash
-kubectl -n minio port-forward svc/minio 9000:9000
+kubectl --context=kubeflow-by-doing -n minio port-forward svc/minio 9000:9000
 ```
 
 ### Pipeline pod cannot connect to MinIO
@@ -346,12 +346,12 @@ kubeflow-by-doing
 ## Cleanup
 
 ```bash
-kubectl delete -f infra/minio/app-secret.yaml --ignore-not-found
-kubectl delete -f infra/minio/service.yaml --ignore-not-found
-kubectl delete -f infra/minio/deployment.yaml --ignore-not-found
-kubectl delete -f infra/minio/pvc.yaml --ignore-not-found
-kubectl delete -f infra/minio/secret.yaml --ignore-not-found
-kubectl delete -f infra/minio/namespace.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/minio/app-secret.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/minio/service.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/minio/deployment.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/minio/pvc.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/minio/secret.yaml --ignore-not-found
+kubectl --context=kubeflow-by-doing delete -f infra/minio/namespace.yaml --ignore-not-found
 ```
 
 This deletes local object storage and the artifacts stored in it.

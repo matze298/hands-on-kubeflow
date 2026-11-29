@@ -42,24 +42,23 @@ uv run mkdocs build --strict
 
 | Component | Tutorial role | Upgrade check |
 |---|---|---|
-| `kind` | starter and CPU fallback cluster | Recreate starter cluster and rerun Chapter 1 jobs. |
-| `k3s` | default local ML/Kubeflow cluster | Check node readiness, storage provisioning, Docker image visibility, and the NVIDIA device plugin. |
+| Minikube v1.39.0, Kubernetes v1.37.0 | local Docker-backed cluster | Check node readiness, DNS, PVC persistence, node-built images and optional GPU allocation. Use a matching kubectl minor version. |
 | NVIDIA driver and container runtime | GPU support | Rerun host `nvidia-smi`, Docker GPU smoke test, and Kubernetes GPU smoke test. |
-| standalone KFP manifests | local Kubeflow Pipelines backend | Reinstall in `kubeflow`, then compile and submit the starter pipeline. |
+| standalone KFP 2.16.1 manifests | local Kubeflow Pipelines backend | Reinstall in `kubeflow`, then compile and submit the starter pipeline. |
 | MinIO image | local S3-compatible object storage | Recreate bucket and rerun object-storage smoke tests. |
 | MLflow image | tracking server | Check tracking UI, experiment creation, and artifact logging. |
-| Flyte Helm chart | optional k3s-backed Flyte run | Render values, deploy, check projects, then inspect task pods. |
-| KServe | optional `InferenceService` serving layer | Check Kubernetes version, CRDs, controller pods, serving runtimes, and predictor pods. |
+| Flyte Helm chart | optional Minikube-backed Flyte run | The v2.0.57 chart renders for Kubernetes 1.37. Live backend and task execution still need verification. |
+| KServe | optional `InferenceService` serving layer | Chapter 13 is reading-only on Kubernetes 1.37. The v0.18.0 installer pins cert-manager v1.17.0 and Envoy Gateway v1.6.3, whose documented support stops at Kubernetes 1.33. |
 
 ## Container Images
 
 | Image | Compatibility rule |
 |---|---|
 | `python:3.12-slim` snippets | Used in lightweight component examples and init containers. Keep snippets simple and dependency installs explicit. |
-| `pytorch/pytorch:*cuda*` | Match CUDA support to the host driver and the locked PyTorch version. |
+| `pytorch/pytorch:*cuda*` | Independent diagnostic image. Application images use locked PyTorch on `python:3.14-slim`. |
 | `ghcr.io/mlflow/mlflow:*` | Match server behavior to the local `mlflow` client package where practical. |
 | `quay.io/minio/minio:*` | Keep S3 API behavior compatible with `boto3` smoke tests. |
-| `nvidia/cuda:*base*` | Use a CUDA version supported by the host driver and k3s GPU setup. |
+| `nvidia/cuda:*base*` | Use a CUDA version supported by the host driver and CDI setup. |
 | KServe predictor image | Keep the custom predictor image aligned with the tutorial package, `kserve` SDK, and the model checkpoint format. |
 
 When changing image tags, rerun the narrow smoke test first, then rerun the affected chapter checks.
@@ -81,6 +80,7 @@ uv run python pipelines/hello_pipeline.py
 uv run python pipelines/tiny_ml_pipeline.py
 uv run python pipelines/tiny_ml_pipeline_refactored.py
 uv run python pipelines/image_classification_pipeline.py
+uv run python pipelines/image_classification_gpu_pipeline.py
 ```
 
 ## Upgrade Checklist

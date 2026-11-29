@@ -55,8 +55,8 @@ kubectl port-forward ...
 ## 2. Delete Tutorial Namespaces
 
 ```bash
-kubectl delete namespace kubeflow-by-doing --ignore-not-found
-kubectl delete namespace kubeflow --ignore-not-found
+kubectl --context="${CLOUD_CONTEXT:?Set CLOUD_CONTEXT to your verified cloud context}" delete namespace kubeflow-by-doing --ignore-not-found
+kubectl --context="${CLOUD_CONTEXT:?Set CLOUD_CONTEXT to your verified cloud context}" delete namespace kubeflow --ignore-not-found
 ```
 
 ## 3. Check Persistent Volumes

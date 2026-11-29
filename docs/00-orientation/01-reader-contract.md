@@ -83,13 +83,13 @@ The tutorial should not deeply explain unless needed:
 The core tutorial targets:
 
 ```text
-Linux or WSL2 Linux development machine
-NVIDIA GPU available
-Docker or compatible container runtime
+Linux development machine (including WSL 2)
+Optional NVIDIA GPU
+Native Docker Engine
 local Kubernetes
 ```
 
-The GPU may be required for core ML-readiness, but chapters should still be designed so that small CPU-only fallback runs are possible where practical.
+Readers with CPU-only machines can run the core workflow and skip GPU-specific checks.
 
 The GPU path should be treated as a first-class part of the local development setup, not only as a cloud expansion.
 
@@ -114,10 +114,9 @@ Prefer:
 - `marimo` for notebook-like interactive exploration
 - `mkdocs-material` for documentation
 - `prek` for Git hook management
-- Docker or a compatible container runtime
+- Docker Engine
 - `kubectl`, `helm`, and `kustomize` for Kubernetes work
-- `kind` for the starter and CPU fallback Kubernetes path
-- `k3s` for the default GPU-capable local ML path
+- Minikube for local Kubernetes, with optional NVIDIA acceleration
 - Kubeflow Pipelines v2 style APIs
 - containerized components
 - reproducible CLI entry points

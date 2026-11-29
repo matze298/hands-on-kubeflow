@@ -95,7 +95,7 @@ The annotations are the important difference from the Chapter 4 application secr
 Apply:
 
 ```bash
-kubectl apply -f infra/kserve/minio-secret.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/kserve/minio-secret.yaml
 ```
 
 ## Create the KServe Service Account
@@ -115,7 +115,7 @@ secrets:
 Apply:
 
 ```bash
-kubectl apply -f infra/kserve/service-account.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/kserve/service-account.yaml
 ```
 
 Verify:
@@ -158,7 +158,7 @@ The custom predictor in the next page will load:
 Before involving KServe, verify that a pod in the tutorial namespace can read from MinIO:
 
 ```bash
-kubectl -n kubeflow-by-doing run s3-check \
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing run s3-check \
   --image=python:3.12-slim \
   --restart=Never \
   --env=AWS_ACCESS_KEY_ID=minioadmin \
@@ -186,7 +186,7 @@ Read logs and clean up:
 
 ```bash
 kubectl -n kubeflow-by-doing logs pod/s3-check
-kubectl -n kubeflow-by-doing delete pod s3-check --ignore-not-found
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing delete pod s3-check --ignore-not-found
 ```
 
 ## Common Problems

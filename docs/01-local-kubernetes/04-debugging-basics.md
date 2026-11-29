@@ -1,5 +1,12 @@
 # Kubernetes Debugging Basics
 
+Select the tutorial context before inspecting workloads in this chapter.
+
+```bash
+kubectl config use-context kubeflow-by-doing
+kubectl config set-context kubeflow-by-doing --namespace=kubeflow-by-doing
+```
+
 Kubeflow debugging is often Kubernetes debugging.
 
 Before installing Kubeflow Pipelines, you should be comfortable answering four questions:
@@ -39,14 +46,14 @@ The goal is not to memorize every failure mode. The goal is to build a repeatabl
 
 ## Core Debugging Commands
 
-Use these constantly:
+Set `pod` and `job` to the names from the first two commands when inspecting a workload.
 
 ```bash
 kubectl get pods
 kubectl get jobs
-kubectl logs <pod-name>
-kubectl logs job/<job-name>
-kubectl describe pod <pod-name>
+kubectl logs "$pod"
+kubectl logs job/"$job"
+kubectl describe pod "$pod"
 kubectl get events --sort-by=.lastTimestamp
 ```
 
@@ -86,10 +93,8 @@ spec:
               memory: "256Mi"
 EOF
 
-kubectl apply -f infra/k8s/broken-image-job.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/k8s/broken-image-job.yaml
 ```
-
-The resource settings are required in this namespace because the earlier quota enforces `requests` and `limits` on every container. Without them, Kubernetes rejects the pod before you can observe the image pull failure.
 
 Inspect:
 
@@ -111,7 +116,7 @@ Failed to pull image
 Fix:
 
 ```bash
-kubectl delete job broken-image-job
+kubectl --context=kubeflow-by-doing delete job broken-image-job
 ```
 
 ## Failure 2: Crashing Container
@@ -148,7 +153,7 @@ spec:
               memory: "256Mi"
 EOF
 
-kubectl apply -f infra/k8s/crashing-job.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/k8s/crashing-job.yaml
 ```
 
 Inspect:
@@ -169,7 +174,7 @@ RuntimeError: simulated training failure
 Fix:
 
 ```bash
-kubectl delete job crashing-job
+kubectl --context=kubeflow-by-doing delete job crashing-job
 ```
 
 ## Failure 3: Missing Environment Variable
@@ -206,7 +211,7 @@ spec:
               memory: "256Mi"
 EOF
 
-kubectl apply -f infra/k8s/missing-env-job.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/k8s/missing-env-job.yaml
 ```
 
 Inspect:
@@ -226,7 +231,7 @@ This is common in ML workflows: the code assumes a path, URI, token, or config v
 Fix:
 
 ```bash
-kubectl delete job missing-env-job
+kubectl --context=kubeflow-by-doing delete job missing-env-job
 ```
 
 ## Failure 4: Too Much Memory Requested
@@ -234,8 +239,6 @@ kubectl delete job missing-env-job
 Create a pod that asks for more memory than your local cluster likely has:
 
 ```bash
-kubectl delete resourcequota tutorial-quota --ignore-not-found
-
 cat > infra/k8s/too-large-pod.yaml <<'EOF'
 apiVersion: v1
 kind: Pod
@@ -257,10 +260,8 @@ spec:
           memory: "256Gi"
 EOF
 
-kubectl apply -f infra/k8s/too-large-pod.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/k8s/too-large-pod.yaml
 ```
-
-If you created the optional `tutorial-quota` earlier, remove it before this step. Otherwise the pod can be rejected at admission time for exceeding the quota, which hides the scheduling failure this example is meant to demonstrate.
 
 Inspect:
 
@@ -280,8 +281,7 @@ Insufficient memory
 Fix:
 
 ```bash
-kubectl delete pod too-large-pod
-kubectl apply -f infra/kind/kubeflow-by-doing-quota.yaml
+kubectl --context=kubeflow-by-doing delete pod too-large-pod
 ```
 
 ## Events Are Often the Answer
@@ -302,21 +302,21 @@ Events are especially useful for:
 
 ## Debugging Checklist
 
-When a workload fails, use this sequence:
+When a workload fails, set `pod` and `job` to the affected names and use this sequence.
 
 ```bash
 kubectl get pods
 kubectl get jobs
-kubectl describe pod <pod>
-kubectl logs <pod>
+kubectl describe pod "$pod"
+kubectl logs "$pod"
 kubectl get events --sort-by=.lastTimestamp
 ```
 
 For jobs:
 
 ```bash
-kubectl logs job/<job-name>
-kubectl describe job <job-name>
+kubectl logs job/"$job"
+kubectl describe job "$job"
 ```
 
 ## How This Maps to Kubeflow
@@ -338,10 +338,10 @@ That means the same debugging sequence will work whether the failure comes from 
 ## Cleanup
 
 ```bash
-kubectl delete job broken-image-job --ignore-not-found
-kubectl delete job crashing-job --ignore-not-found
-kubectl delete job missing-env-job --ignore-not-found
-kubectl delete pod too-large-pod --ignore-not-found
+kubectl --context=kubeflow-by-doing delete job broken-image-job --ignore-not-found
+kubectl --context=kubeflow-by-doing delete job crashing-job --ignore-not-found
+kubectl --context=kubeflow-by-doing delete job missing-env-job --ignore-not-found
+kubectl --context=kubeflow-by-doing delete pod too-large-pod --ignore-not-found
 ```
 
 ## What You Learned

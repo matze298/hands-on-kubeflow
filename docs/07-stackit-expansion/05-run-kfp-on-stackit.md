@@ -26,12 +26,22 @@ The pipeline should not become a new cloud-specific pipeline. It should be the s
 
 ## Create `infra/stackit/kfp-install.md`
 
-```markdown
+````markdown
 # KFP on STACKIT SKE
 
 ## Goal
 
 Install standalone Kubeflow Pipelines into the SKE cluster.
+
+## Target Cluster
+
+From the repository root, select the kubeconfig downloaded for this disposable SKE cluster. Confirm the server and node names before applying the manifests.
+
+```bash
+export KUBECONFIG="$PWD/.kube/stackit-kubeconfig.yaml"
+kubectl config current-context
+kubectl get nodes
+```
 
 ## Namespace
 
@@ -49,22 +59,30 @@ kubectl create namespace kubeflow-by-doing --dry-run=client -o yaml | kubectl ap
 
 ## Installation
 
-Use the same pinned KFP version as Chapter 2 unless the SKE cluster requires an update.
+Use the Chapter 2 standalone release on a disposable SKE cluster with a working default StorageClass. Keep the UI private. This overlay uses SeaweedFS for KFP artifacts. Application uploads use the separately configured STACKIT object store. The SKE installation has not been live-verified here.
 
 ```bash
 export KFP_VERSION=2.16.1
 
 kubectl apply -k "github.com/kubeflow/pipelines/manifests/kustomize/cluster-scoped-resources?ref=${KFP_VERSION}"
-kubectl apply -k "github.com/kubeflow/pipelines/manifests/kustomize/env/dev?ref=${KFP_VERSION}"
+kubectl wait --for=condition=Established --timeout=120s crd/applications.app.k8s.io
+kubectl wait --for=condition=Established --timeout=120s crd/workflows.argoproj.io
+kubectl apply -k "github.com/kubeflow/pipelines/manifests/kustomize/env/platform-agnostic?ref=${KFP_VERSION}"
+```
+
+Wait for the backend before forwarding the UI.
+
+```bash
+kubectl -n kubeflow rollout status deployment/ml-pipeline --timeout=300s
+kubectl -n kubeflow get deploy,pvc
 ```
 
 ## Access
 
 ```bash
 kubectl -n kubeflow port-forward svc/ml-pipeline-ui 8080:80
-kubectl -n kubeflow port-forward svc/ml-pipeline 8888:8888
 ```
-```
+````
 
 ## Install KFP
 
@@ -75,11 +93,7 @@ export KUBECONFIG="$PWD/.kube/stackit-kubeconfig.yaml"
 kubectl get nodes
 ```
 
-Then install KFP using the pinned tutorial version and the `env/dev` manifests.
-
-!!! note
-
-    If the KFP manifest paths or version changed, follow the current official KFP installation guide and update this chapter during Codex hardening.
+Check that these are the intended SKE nodes, then follow the namespace and install commands above. Use the provider-supported installation if your SKE cluster has different storage, network, or policy requirements.
 
 ## Apply Secrets
 

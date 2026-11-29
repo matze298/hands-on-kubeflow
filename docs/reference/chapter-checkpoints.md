@@ -9,8 +9,7 @@ The [Verification Matrix](verification-matrix.md) focuses on commands. This page
 Expected outcome:
 
 - you understand the local-first course path
-- you know that `k3s` is the default local ML/Kubeflow platform
-- you know that `kind` is the starter and CPU fallback path
+- you know which Minikube profile runs the local workloads and when to enable NVIDIA support
 - you can run the docs locally with `uv run mkdocs serve`
 
 Useful checks:
@@ -24,8 +23,7 @@ uv run mkdocs build --strict
 Expected outcome:
 
 - local tooling is installed
-- `kind` starter cluster can run a simple workload
-- `k3s` is available for the ML chapters
+- the named Minikube profile runs a Job, resolves service DNS and retains data on a PVC across pod replacement
 - `kubeflow-by-doing` namespace exists
 - GPU smoke tests either pass or the CPU fallback status is clear
 
@@ -33,8 +31,6 @@ Expected paths:
 
 ```text
 infra/k8s/
-infra/kind/
-infra/k3s/
 ```
 
 Useful checks:
@@ -99,7 +95,7 @@ Useful checks:
 uv run pytest
 uv run ruff check .
 uv run ty check
-docker build -t kubeflow-by-doing/train:local .
+minikube -p kubeflow-by-doing image ls | grep -F kubeflow-by-doing/train:local
 uv run python pipelines/image_classification_pipeline.py
 ```
 
@@ -155,7 +151,7 @@ components/smoke_test_model.py
 Useful checks:
 
 ```bash
-docker build -f Dockerfile.serve -t kubeflow-by-doing/serve:local .
+minikube -p kubeflow-by-doing image ls | grep -F kubeflow-by-doing/serve:local
 kubectl -n kubeflow-by-doing rollout status deployment/model-server
 uv run kbd-client predict --endpoint http://localhost:8000/predict --image-size 16
 ```
@@ -164,7 +160,7 @@ uv run kbd-client predict --endpoint http://localhost:8000/predict --image-size 
 
 Expected outcome:
 
-- `k3s` advertises GPU capacity if your machine has a supported NVIDIA GPU
+- Minikube advertises GPU capacity if your machine has a supported NVIDIA GPU
 - GPU training image builds
 - GPU-aware KFP component requests `nvidia.com/gpu`
 - CPU path remains usable
@@ -185,7 +181,7 @@ Useful checks:
 
 ```bash
 kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" allocatable gpu="}{.status.allocatable.nvidia\.com/gpu}{"\n"}{end}'
-docker build -f Dockerfile.gpu -t kubeflow-by-doing/train-gpu:local .
+minikube -p kubeflow-by-doing image ls | grep -F kubeflow-by-doing/train-gpu:local
 uv run python pipelines/image_classification_gpu_pipeline.py
 ```
 
@@ -315,7 +311,7 @@ Expected outcome:
 
 - local Flyte workflow runs
 - Flyte task boundaries are compared with KFP component boundaries
-- optional k3s-backed Flyte run is documented
+- optional Minikube-backed Flyte run is documented
 - Flyte remains outside the required Kubeflow path
 
 Expected paths:
@@ -356,14 +352,14 @@ Useful checks:
 ```bash
 kubectl get pods -n kserve
 kubectl -n kubeflow-by-doing get inferenceservice
-docker build -f Dockerfile.kserve -t kubeflow-by-doing/kserve:local .
+minikube -p kubeflow-by-doing image ls | grep -F kubeflow-by-doing/kserve:local
 ```
 
 ## 14. FAQ
 
 Expected outcome:
 
-- you can choose between namespace reset, KFP reset, and full `k3s` reset
+- you can choose between namespace reset, KFP reset, and named profile recreation
 - reset procedures link back to the setup chapters
 - local state can be rebuilt intentionally
 

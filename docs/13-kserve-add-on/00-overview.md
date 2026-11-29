@@ -4,13 +4,13 @@ This optional chapter turns the Chapter 5 KServe preview into a hands-on local s
 
 The core tutorial used a plain FastAPI `Deployment` and `Service` first. That was intentional: it showed the model server, container, pod, service, and smoke test without hiding them behind a controller.
 
-KServe adds a higher-level serving API on top of those Kubernetes primitives.
+KServe adds a higher-level serving API on top of those Kubernetes primitives. On the tutorial’s Kubernetes v1.37.0 profile, use this optional track as a walkthrough. The pinned installer includes a cert-manager release whose published compatibility ends at Kubernetes 1.33. See [Install KServe](01-install-kserve.md) for the version check.
 
 ## Prerequisites
 
 Before starting or resuming this add-on, make sure:
 
-- the `k3s-kubeflow` `k3s` profile is running from [Create a Local Kubernetes Cluster](../01-local-kubernetes/02-create-local-cluster.md)
+- the `kubeflow-by-doing` Minikube profile is running from [Create a Local Kubernetes Cluster](../01-local-kubernetes/02-create-local-cluster.md)
 - the Chapter 5 serving path works from [Local Serving](../05-local-serving/00-overview.md)
 - MinIO is running and contains a tutorial model artifact from [Install Local Object Storage](../04-artifacts-and-tracking/01-install-minio.md) and [Trace Lineage](../04-artifacts-and-tracking/04-trace-lineage.md)
 - the serving image can be built from [Containerize Serving](../05-local-serving/02-containerize-serving.md)
@@ -21,7 +21,7 @@ Before starting or resuming this add-on, make sure:
 You will add an optional KServe path that:
 
 ```text
-install KServe Standard mode on k3s
+install KServe Standard mode on Minikube
   ↓
 deploy a first built-in sklearn InferenceService
   ↓
@@ -126,7 +126,7 @@ The model is still the same small image classifier. The platform boundary change
 
 You are done with this add-on when:
 
-- KServe is installed in the local `k3s` cluster
+- KServe is installed in the local Minikube cluster
 - a built-in `InferenceService` reaches `READY=True`
 - KServe can read model artifacts from local MinIO
 - the tutorial model is served through a KServe-managed predictor

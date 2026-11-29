@@ -46,7 +46,7 @@ spec:
 Apply:
 
 ```bash
-kubectl apply -f infra/kserve/sklearn-iris.yaml
+kubectl --context=kubeflow-by-doing apply -f infra/kserve/sklearn-iris.yaml
 ```
 
 ## Watch Readiness

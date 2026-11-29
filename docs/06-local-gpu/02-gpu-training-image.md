@@ -93,7 +93,7 @@ def cuda_check() -> None:
     rprint(cuda_summary())
 ```
 
-## Build the GPU Image
+## Build the GPU Image on Host Docker
 
 ```bash
 docker build -f Dockerfile.gpu -t kubeflow-by-doing/train-gpu:local .
@@ -102,7 +102,7 @@ docker build -f Dockerfile.gpu -t kubeflow-by-doing/train-gpu:local .
 ## Test with Docker
 
 ```bash
-docker run --rm --gpus all kubeflow-by-doing/train-gpu:local cuda-check
+docker run --rm --network=none --device=nvidia.com/gpu=all kubeflow-by-doing/train-gpu:local cuda-check
 ```
 
 Expected shape:
@@ -118,7 +118,7 @@ Expected shape:
 Run a tiny training smoke test:
 
 ```bash
-docker run --rm --gpus all kubeflow-by-doing/train-gpu:local \
+docker run --rm --network=none --device=nvidia.com/gpu=all kubeflow-by-doing/train-gpu:local \
   train-model \
   --output-dir /tmp/kbd-gpu-test \
   --epochs 1 \
@@ -132,23 +132,20 @@ docker run --rm --gpus all kubeflow-by-doing/train-gpu:local \
 
 ## Make the Image Available to the Cluster
 
-### k3s
-
-Use the repo's chosen k3s image workflow. Because k3s uses Docker as its runtime in this tutorial, the image is available after `docker build`:
+Build directly in the node for KFP. The host tests above use a separate copy of the image.
 
 ```bash
-docker images kubeflow-by-doing/train-gpu:local
+./build_docker.sh gpu
+minikube -p kubeflow-by-doing image ls | grep -F 'kubeflow-by-doing/train-gpu:local'
 ```
-
-### kind fallback
-
-`kind` remains the CPU fallback cluster in this tutorial. Do not expect the GPU image to validate there unless you have separately set up a GPU-capable `kind` environment outside this tutorial.
-
-Keep using the CPU image path from the earlier chapters on `kind`, and move the GPU image validation to the k3s path.
 
 ## Kubernetes GPU Image Smoke Test
 
-Create `infra/gpu/gpu-training-image-smoke.yaml`:
+Create the manifest directory, then write `infra/gpu/gpu-training-image-smoke.yaml`.
+
+```bash
+mkdir -p infra/gpu
+```
 
 ```yaml
 apiVersion: v1
@@ -159,10 +156,17 @@ metadata:
 spec:
   restartPolicy: Never
   containers:
-    - name: cuda-check
+    - name: train
       image: kubeflow-by-doing/train-gpu:local
       imagePullPolicy: IfNotPresent
-      command: ["uv", "run", "--no-sync", "kbd", "cuda-check"]
+      args:
+        - train-model
+        - --output-dir=/tmp/kbd-gpu-test
+        - --device=cuda
+        - --epochs=1
+        - --n-train=32
+        - --n-val=16
+        - --batch-size=8
       resources:
         limits:
           nvidia.com/gpu: 1
@@ -171,9 +175,10 @@ spec:
 Apply:
 
 ```bash
-kubectl apply -f infra/gpu/gpu-training-image-smoke.yaml
-kubectl -n kubeflow-by-doing logs pod/gpu-training-image-smoke
-kubectl -n kubeflow-by-doing delete pod gpu-training-image-smoke --ignore-not-found
+kubectl --context=kubeflow-by-doing apply -f infra/gpu/gpu-training-image-smoke.yaml
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing wait --for=jsonpath='{.status.phase}'=Succeeded pod/gpu-training-image-smoke --timeout=180s
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing logs pod/gpu-training-image-smoke
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing delete pod gpu-training-image-smoke --ignore-not-found
 ```
 
 ## Keep the CPU Image
@@ -200,16 +205,16 @@ You are done when:
 
 - `Dockerfile.gpu` exists
 - `kubeflow-by-doing/train-gpu:local` builds
-- `docker run --gpus all ... cuda-check` reports CUDA available
-- the image is available to k3s
-- a Kubernetes pod can run `cuda-check` with `nvidia.com/gpu: 1`
+- `docker run --device=nvidia.com/gpu=all ... cuda-check` reports CUDA available
+- the image is visible in the Minikube node
+- a Kubernetes pod completes one epoch with `--device=cuda` and `nvidia.com/gpu: 1`
 - the CPU image still exists and still works
 
 ## References
 
 - [PyTorch installation](https://pytorch.org/get-started/locally/)
 - [NVIDIA CUDA container images](https://hub.docker.com/r/nvidia/cuda)
-- [kind loading images](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster)
+- [Minikube docker-env](https://minikube.sigs.k8s.io/docs/commands/docker-env/)
 
 ## Next Step
 

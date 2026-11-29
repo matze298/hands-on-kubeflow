@@ -57,7 +57,7 @@ export KBD_ARTIFACT_BUCKET=kubeflow-by-doing
 Port-forward MinIO if needed:
 
 ```bash
-kubectl -n minio port-forward svc/minio 9000:9000
+kubectl --context=kubeflow-by-doing -n minio port-forward svc/minio 9000:9000
 ```
 
 List run artifacts:
@@ -178,7 +178,7 @@ promoted: true
 Port-forward:
 
 ```bash
-kubectl -n kubeflow-by-doing port-forward svc/mlflow 5000:5000
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing port-forward svc/mlflow 5000:5000
 ```
 
 Open:
@@ -203,7 +203,7 @@ This section only applies to a run submitted with `deploy_after_promotion: true`
 Port-forward:
 
 ```bash
-kubectl -n kubeflow-by-doing port-forward svc/model-server 8000:8000
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing port-forward svc/model-server 8000:8000
 ```
 
 Health:
@@ -295,13 +295,13 @@ missing lineage → write_lineage
 Check `model-server-config`:
 
 ```bash
-kubectl -n kubeflow-by-doing get configmap model-server-config -o yaml
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get configmap model-server-config -o yaml
 ```
 
 Check pod restart time:
 
 ```bash
-kubectl -n kubeflow-by-doing get pods -l app.kubernetes.io/name=model-server
+kubectl --context=kubeflow-by-doing -n kubeflow-by-doing get pods -l app.kubernetes.io/name=model-server
 ```
 
 ### MLflow missing but artifacts exist
